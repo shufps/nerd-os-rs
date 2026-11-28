@@ -827,8 +827,9 @@ impl V2Hooks for V2Loop<'_> {
         // SV2: coinbase_prefix | extranonce_prefix | extranonce2 | suffix; the
         // verification gets coinbase_1 = prefix + extranonce_prefix, an empty
         // extranonce1 and the full extranonce size, so that coinbase_2 (the
-        // suffix) starts with the nSequence
-        if !job.coinbase_prefix.is_empty() && !job.coinbase_suffix.is_empty() {
+        // suffix) starts with the nSequence; an empty suffix has no outputs
+        // and fails the verification
+        if !job.coinbase_prefix.is_empty() {
             let en_len = job.extranonce_prefix.len().min(32);
             let mut c1 = crate::util::cutil::to_hex(&job.coinbase_prefix);
             c1 += &crate::util::cutil::to_hex(&job.extranonce_prefix[..en_len]);
@@ -1890,6 +1891,49 @@ mod tests {
         m.on_event(0, PolicyEvent::Connected);
         assert!(s.stop.load(Acquire));
         assert_eq!(*lock(&s.timer_due_us), 0);
+    }
+
+    #[test]
+    fn sv2_job_without_coinbase_suffix_fails_the_verification() {
+        let _g = crate::config::tests::LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let _j = crate::mining::jobs::test_support::fresh();
+        config::set(b"cb_verify_mode", Json::Num(Num::U(1)));
+        let m = manager(false);
+        let t = m.task(0).unwrap();
+        let ctx = Ctx {
+            m,
+            t,
+            proto: t.proto(),
+        };
+        let session = Mutex::new(V2Session::new(true));
+        // version, the null input, a scriptsig of the height and 12 bytes of
+        // extranonce, then the suffix the pool left out
+        let mut prefix = vec![1, 0, 0, 0, 1];
+        prefix.extend([0; 32]);
+        prefix.extend([0xff; 4]);
+        prefix.extend([16, 3, 0x48, 0x1d, 0x0e]);
+        let job = ExtendedJob {
+            job_id: 1,
+            version: 0x2000_0000,
+            prev_hash: [0; 32],
+            ntime: 0,
+            nbits: 0x1703_4219,
+            merkle_path: Vec::new(),
+            coinbase_prefix: prefix,
+            coinbase_suffix: Vec::new(),
+            extranonce_prefix: vec![1, 2, 3, 4],
+        };
+        V2Loop {
+            c: &ctx,
+            session: &session,
+        }
+        .extended_job(0, job, true, 8, 1);
+        config::set(b"cb_verify_mode", Json::Null);
+        let info = m.coinbase_info(0);
+        assert_eq!((info.check_count, info.fail_count), (1, 1));
+        assert_eq!(info.result.block_height, 925_000);
     }
 
     #[test]

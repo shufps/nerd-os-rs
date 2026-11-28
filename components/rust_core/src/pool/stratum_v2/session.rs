@@ -271,6 +271,11 @@ impl Session {
     }
 
     fn new_mining_job(&mut self, payload: &[u8]) {
+        // A standard job has no coinbase to verify: not on an extended channel.
+        if self.extended {
+            log!(Warn, TAG, "Ignoring NewMiningJob on an extended channel");
+            return;
+        }
         let Some(j) = p::new_mining_job(payload) else {
             log!(Error, TAG, "Failed to parse NewMiningJob");
             return;
@@ -756,6 +761,20 @@ mod tests {
         s.handle(MSG_NEW_MINING_JOB, &std_job(3, None));
         s.handle(MSG_SET_NEW_PREV_HASH, &prev_hash(3, 1002));
         assert_eq!(jobs(&mut s), [(3, true)]);
+    }
+
+    #[test]
+    fn standard_jobs_are_ignored_on_an_extended_channel() {
+        let mut s = Session::new(true);
+        s.open_channel_success(
+            MSG_OPEN_EXTENDED_MINING_CHANNEL_SUCCESS,
+            &open_extended(8, b"\xaa"),
+        );
+        s.handle(MSG_NEW_MINING_JOB, &std_job(1, None));
+        s.handle(MSG_SET_NEW_PREV_HASH, &prev_hash(1, 1000));
+        s.handle(MSG_NEW_MINING_JOB, &std_job(2, Some(1001)));
+        let ev = events(&mut s);
+        assert!(!ev.iter().any(|e| matches!(e, Event::StandardJob { .. })));
     }
 
     #[test]

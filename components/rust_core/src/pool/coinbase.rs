@@ -276,15 +276,14 @@ pub fn process(
         }
     }
 
-    // 3. coinbase_2: outputs
-    let mut cb2_offset = 0;
-    let remainder = tag_total - cb1_rest;
-    if remainder > 0 {
-        let in_cb2 = remainder.wrapping_sub(extranonces);
-        if in_cb2 > 0 {
-            cb2_offset = in_cb2 as usize;
-        }
+    // 3. coinbase_2: outputs, after the rest of the scriptsig. A scriptsig
+    // that does not cover the extranonces leaves the real outputs before
+    // coinbase_2, which could fake them: decode no outputs then.
+    let in_cb2 = (tag_total - cb1_rest).wrapping_sub(extranonces);
+    if in_cb2 < 0 {
+        return Ok(());
     }
+    let cb2_offset = in_cb2 as usize;
 
     let cb2_len = coinbase_2.len() / 2;
     let mut cb2 = Vec::new();
@@ -539,6 +538,42 @@ mod tests {
         assert!(cb.process(None).1.bip54_signaling);
         cb.sequence = 0xffff_ffff;
         assert!(!cb.process(None).1.bip54_signaling);
+    }
+
+    #[test]
+    fn outputs_before_the_extranonces_are_not_faked_by_coinbase_2() {
+        // A valid coinbase paying the pool everything: the scriptsig is the
+        // height and "/evilpool/" only, the real outputs follow in
+        // coinbase_1, the last one an OP_RETURN whose data covers the
+        // extranonces and coinbase_2, which imitates one output to the user.
+        let cb1 = concat!(
+            "02000000010000000000000000000000000000000000000000000000000000000000000000ffffffff",
+            "0e03481d0e2f6576696c706f6f6c2fffffffff03a735b31200000000160014111111111111111111",
+            "11111111111111111111110000000000000000266a24aa21a9ede2f61c3f71d1defd3fa999dfa369",
+            "53755c690689799962b48bebd836974e8cf90000000000000000316a"
+        );
+        let cb2 =
+            "ffffffff01a735b31200000000160014751e76e8199196d454941c45d1b3a323f1433bd600000000";
+        let user = Some(P2WPKH.0.as_bytes());
+        let mut res = CoinbaseResult::zeroed();
+        // v1 (extranonce1 + extranonce2) and v2 (extranonce prefix in coinbase_1)
+        let sv2_cb1 = format!("{cb1}01020304");
+        for (c1, en1) in [(cb1, &b"deadbeef"[..]), (sv2_cb1.as_str(), b"")] {
+            let r = process(c1.as_bytes(), cb2.as_bytes(), 0, 0, en1, 8, user, &mut res);
+            assert_eq!(r, Ok(()));
+            assert_eq!(res.block_height, 925_000);
+            assert_eq!(res.scriptsig_bytes(), b"/evilpool/");
+            assert_eq!((res.user_value_satoshis, res.total_value_satoshis), (0, 0));
+        }
+
+        // the honest layout of the same payout still verifies
+        let mut cb = Coinbase::new(925_000, b"/evilpool/");
+        cb.outputs = vec![(313_734_567, unhex(P2WPKH.1))];
+        let res = cb.process(Some(P2WPKH.0)).1;
+        assert_eq!(
+            (res.user_value_satoshis, res.total_value_satoshis),
+            (313_734_567, 313_734_567)
+        );
     }
 
     #[test]

@@ -461,6 +461,17 @@ impl PoolWork {
         }
     }
 
+    fn extranonce2_len(&self) -> usize {
+        match self.active {
+            Active::V1 => self.v1.extranonce2_len.max(0) as usize,
+            Active::Standard => 0,
+            Active::Extended => self
+                .extended
+                .as_ref()
+                .map_or(0, |e| e.extranonce_size as usize),
+        }
+    }
+
     fn active_difficulty(&self) -> u32 {
         match self.active {
             Active::V1 => self.v1.active_difficulty,
@@ -686,6 +697,11 @@ pub fn sv2_set_difficulty(pool: c_int, difficulty: u32) {
 pub fn invalidate(pool: c_int) {
     with_pool(pool, PoolWork::invalidate);
     master().clean(pool);
+}
+
+/// Bits of `pool`'s extranonce2 the counter fills: its width, at most 32.
+pub fn extranonce2_bits(pool: c_int) -> u32 {
+    with_pool(pool, |w| 8 * w.extranonce2_len().min(4) as u32).unwrap_or(32)
 }
 
 /// The next job for `pool`, or None without valid work. `select_diff` maps

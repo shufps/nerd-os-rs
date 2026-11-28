@@ -73,9 +73,12 @@ pub trait JobEnv {
     fn send_slave_job(&mut self, slave: u8, job_id: u8, job: &BmJob);
 }
 
-/// extranonce2 of a CAN slave: slave ID in the top 7 bits (`can_sender.h`).
-pub fn slave_extranonce2(slave: u8, counter: u32) -> u32 {
-    ((slave as u32 & 0x7f) << 25) | (counter & 0x01ff_ffff)
+/// extranonce2 of a CAN slave: slave ID in the top 7 bits of the pool's
+/// `bits` wide extranonce2 (bits 25..31 for 4 bytes or more, `can_sender.h`),
+/// the counter below.
+pub fn slave_extranonce2(slave: u8, counter: u32, bits: u32) -> u32 {
+    let shift = bits.clamp(8, 32) - 7;
+    ((slave as u32 & 0x7f) << shift) | (counter & ((1 << shift) - 1))
 }
 
 /// The job task's counters.
@@ -102,9 +105,15 @@ impl JobTask {
         let Some(pool) = env.next_pool() else {
             return false;
         };
-        let Some(job) = jobs::build(pool, self.extranonce2, true, |d| {
-            env.select_asic_diff(pool, d)
-        }) else {
+        let bits = jobs::extranonce2_bits(pool);
+        let active: [bool; CAN_SLAVE_MAX] = core::array::from_fn(|s| env.slave_active(s as u8));
+        // with slaves the master is ID 0, so its counter stays out of theirs
+        let e2 = if active.contains(&true) {
+            slave_extranonce2(0, self.extranonce2, bits)
+        } else {
+            self.extranonce2
+        };
+        let Some(job) = jobs::build(pool, e2, true, |d| env.select_asic_diff(pool, d)) else {
             return false;
         };
         env.set_difficulty_mask(job.asic_diff);
@@ -114,11 +123,11 @@ impl JobTask {
         self.extranonce2 = self.extranonce2.wrapping_add(1);
 
         for slave in 0..CAN_SLAVE_MAX as u8 {
-            if !env.slave_active(slave) {
+            if !active[slave as usize] {
                 continue;
             }
             let counter = &mut self.slave_counters[slave as usize];
-            let e2 = slave_extranonce2(slave, *counter);
+            let e2 = slave_extranonce2(slave, *counter, bits);
             *counter = counter.wrapping_add(1);
             if let Some(job) = jobs::build(pool, e2, false, |d| env.select_asic_diff(pool, d)) {
                 env.send_slave_job(slave, id, &job);
@@ -474,8 +483,47 @@ mod tests {
 
     #[test]
     fn slave_extranonce2_layout() {
-        assert_eq!(slave_extranonce2(0x7f, 0xffff_ffff), 0xffff_ffff);
-        assert_eq!(slave_extranonce2(0x81, 2), 0x0200_0002);
+        assert_eq!(slave_extranonce2(0x7f, 0xffff_ffff, 32), 0xffff_ffff);
+        assert_eq!(slave_extranonce2(0x81, 2, 32), 0x0200_0002);
+        // a 3 and a 2 byte extranonce2 keep the slave ID
+        assert_eq!(slave_extranonce2(2, 0xffff_ffff, 24), 0x05_ffff);
+        assert_eq!(slave_extranonce2(2, 0x0201, 16), 0x0401);
+    }
+
+    #[test]
+    fn slaves_and_master_differ_with_a_short_extranonce2() {
+        for len in [2, 3, 4, 8] {
+            let _g = fresh();
+            jobs::v1_set_extranonce(0, Some(b"aabbccdd"), len);
+            let notify = crate::pool::stratum_v1::MiningNotify {
+                job_id: b"1".to_vec(),
+                coinbase_1: b"0100".to_vec(),
+                coinbase_2: b"ffff".to_vec(),
+                version: 0x2000_0000,
+                target: 0x1703_a30c,
+                ntime: 0x66f0_0000,
+                ..Default::default()
+            };
+            jobs::v1_notify(0, &notify, false);
+            let mut env = Fake {
+                pool: Some(0),
+                slaves: vec![1, 2],
+                ..Default::default()
+            };
+            // 512: where slave 1 starts with a 2 byte extranonce2
+            let mut task = JobTask {
+                extranonce2: 0x0200,
+                ..Default::default()
+            };
+            assert!(task.send_next(&mut env));
+            let id = env.slave_jobs[0].1;
+            let master = JOB_TABLES[0].clone_job(id).unwrap();
+            let slave_1 = JOB_TABLES[2].clone_job(id).unwrap();
+            let slave_2 = JOB_TABLES[3].clone_job(id).unwrap();
+            assert_ne!(master.merkle_root, slave_1.merkle_root, "len {len}");
+            assert_ne!(master.merkle_root, slave_2.merkle_root, "len {len}");
+            assert_ne!(slave_1.merkle_root, slave_2.merkle_root, "len {len}");
+        }
     }
 
     #[test]

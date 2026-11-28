@@ -98,13 +98,14 @@ fn network_allowed(req: &mut Request) -> bool {
         let v6 = std::net::Ipv6Addr::from(b);
         ip = v6.to_ipv4_mapped().map_or(v6.into(), Into::into);
     }
-    // an Origin header that does not fit counts as none, as before
+    // an Origin header that does not fit counts as a foreign one
     let origin = req.header(c"Origin", 128);
+    let origin_len = req.header_len(c"Origin");
     let hostname = crate::system::hostname();
     if crate::http::auth::network_allowed(
         ap_mode,
         ip,
-        origin.as_deref().map(CStr::to_bytes),
+        crate::http::auth::origin_header(origin_len, origin.as_deref().map(CStr::to_bytes)),
         hostname.to_bytes(),
     ) {
         return true;

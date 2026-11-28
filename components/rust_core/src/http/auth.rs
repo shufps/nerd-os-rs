@@ -9,6 +9,8 @@
 //!   protected endpoint,
 //! * the requester's address must be private even when the `Origin` header
 //!   names the device, `localhost` or a `.local` host,
+//! * an `Origin` header too long to read counts as a foreign one, not as
+//!   none,
 //! * session token signatures are compared in constant time,
 //! * a used TOTP code stays used while its step is in the window (the
 //!   window moves to every newer step instead of starting over).
@@ -333,6 +335,13 @@ pub fn origin_host(origin: &[u8]) -> Option<&[u8]> {
     Some(&rest[..end])
 }
 
+/// The `Origin` to check: `value` as read, `len` the header's length (0 if
+/// missing); a header that is there but could not be read counts as a
+/// foreign origin, not as none.
+pub fn origin_header(len: usize, value: Option<&[u8]>) -> Option<&[u8]> {
+    value.or((len > 0).then_some(b""))
+}
+
 /// Whether a request may use the API: in AP mode always; otherwise the
 /// requester must have a private address (also when the `Origin` names the
 /// device, `localhost` or `*.local`), and an `Origin`, if sent, must name
@@ -541,5 +550,16 @@ mod tests {
             origin_host(b"http://[fd00::1]:80/x"),
             Some(&b"[fd00::1]"[..])
         );
+    }
+
+    #[test]
+    fn an_origin_too_long_to_read_is_foreign() {
+        let lan = IpAddr::V4(0xc0a8_0105.into());
+        let check = |len, value| network_allowed(false, lan, origin_header(len, value), b"x");
+        // the header is there (200 bytes) but did not fit the buffer
+        assert!(!check(200, None));
+        assert!(check(0, None));
+        assert!(check(14, Some(b"http://x.local")));
+        assert!(!check(0, Some(b"")));
     }
 }

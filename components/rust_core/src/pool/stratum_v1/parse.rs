@@ -218,6 +218,19 @@ mod tests {
     }
 
     #[test]
+    fn set_difficulty_long_number_string() {
+        let p = parse_str(&format!(
+            r#"{{"id":null,"method":"mining.set_difficulty","params":["1{}"]}}"#,
+            "0".repeat(600)
+        ));
+        assert!(p.1);
+        assert_eq!(
+            (p.0.method, p.0.new_difficulty),
+            (method::MINING_SET_DIFFICULTY, 0)
+        );
+    }
+
+    #[test]
     fn subscribe_response() {
         let p = parse_str(
             r#"{"id":1,"result":[[["mining.notify","ae6812eb4cd7735a302a8a9dd95cf71f"]],"08000002",4],"error":null}"#,

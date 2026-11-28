@@ -475,6 +475,18 @@ pub fn parse_number(text: &[u8]) -> Option<Num> {
     if at(i) != 0 {
         return None;
     }
+    // a long digit string has no 'e' to be checked above, and make_f64()
+    // has powers only up to 10^256
+    if exponent > 308 {
+        return Some(Num::D(if negative {
+            f64::NEG_INFINITY
+        } else {
+            f64::INFINITY
+        }));
+    }
+    if exponent < -400 {
+        return Some(Num::F(if negative { -0.0 } else { 0.0 }));
+    }
 
     let is_double = !(-38..=38).contains(&exponent) || mantissa > F32_MANTISSA_MAX;
     Some(if is_double {
@@ -921,6 +933,20 @@ mod tests {
         assert!(matches!(parse_number(b"1e39"), Some(Num::D(_))));
         assert_eq!(parse_number(b"1x"), None);
         assert_eq!(parse_number(b"."), Some(Num::F(0.0)));
+    }
+
+    #[test]
+    fn long_number_strings() {
+        // 600 digits and no 'e': the exponent comes from the digit count
+        let big = format!("1{}", "0".repeat(600));
+        assert_eq!(parse_number(big.as_bytes()), Some(Num::D(f64::INFINITY)));
+        let neg = format!("-{big}");
+        assert_eq!(
+            parse_number(neg.as_bytes()),
+            Some(Num::D(f64::NEG_INFINITY))
+        );
+        let tiny = format!("0.{}1", "0".repeat(600));
+        assert_eq!(parse_number(tiny.as_bytes()), Some(Num::F(0.0)));
     }
 
     #[test]

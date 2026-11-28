@@ -124,12 +124,14 @@ pub fn external_temp(bus: &mut impl RegBus) -> f32 {
     external_temp_of(msb, lsb)
 }
 
-/// The internal temperature (°C); 0 on a bus error.
-pub fn internal_temp(bus: &mut impl RegBus) -> u8 {
-    bus.read(ADDR, REG_INTERNAL_TEMP).unwrap_or_else(|| {
-        log!(Error, TAG, "error reading internal temp");
-        0
-    })
+/// The internal temperature (°C, two's complement); 0 on a bus error.
+pub fn internal_temp(bus: &mut impl RegBus) -> i8 {
+    bus.read(ADDR, REG_INTERNAL_TEMP)
+        .map(|v| v as i8)
+        .unwrap_or_else(|| {
+            log!(Error, TAG, "error reading internal temp");
+            0
+        })
 }
 
 pub fn set_ideality_factor(bus: &mut impl RegBus, ideality: u8) {

@@ -89,6 +89,17 @@ fn fan_speeds() {
 }
 
 #[test]
+fn internal_temp_is_signed() {
+    // two's complement (datasheet table 5.3): -1 °C is 0xff, not 255 °C
+    let mut f = Fake::new(false);
+    for (reg, want) in [(0x00, 0), (0x7f, 127), (0xff, -1), (0xfb, -5), (0xc9, -55)] {
+        set(&mut f, 0x00, reg);
+        let t = i32::from(emc2101::internal_temp(&mut f));
+        assert_eq!(t, want, "{reg:#04x}");
+    }
+}
+
+#[test]
 fn tach_and_temperatures() {
     let mut rec = Rec::new("emc2101", "tach_and_temperatures");
     let mut f = Fake::new(false);

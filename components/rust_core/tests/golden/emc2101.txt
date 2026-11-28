@@ -69,7 +69,7 @@ sha256 1935f9e47fad376fd02c52879d1328eaa8ecb4eaa0dadca651cec4eac30c12d0
 | 
 === tach_and_temperatures
 count 67502
-sha256 40880b13d6a797ff7ecb0d87156ed6a70f5cfcb659d43f64b61d48ec6d5a8d9e
+sha256 7a9c883089015ea65f8f712b9db245affd32d824341bd022b40edb67ff82bd7e
 --- sample 0
 | tach 0x0053: 65060
 --- sample 1

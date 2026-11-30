@@ -96,13 +96,13 @@ sha256 6416a595492e4456e0bdd397d2d12c57350a0addaf7757bfd9019fd4b146b446
 | 7 2 0 Actions { invalidate: [true, false], disconnect: [false, false], stop_timer: [false, false], start_timer: [false, true], connect: [false, false], reset_verify_counts: [false, false] } 0
 === verification_matches_reference
 count 100000
-sha256 1d9474db052c86749d8321d2be37a98f49a05d636909a518c7740ac590650fe5
+sha256 6695d34d89c813d9cc1ea046aeb57ec8b207c20b12174c3662a43643c51c4344
 --- sample 0
 | 0 VerifyOut { ok: false, counted: true, alert: false, blocked: 1, reconnect: true, fault: 0 }
 --- sample 1
-| 1 VerifyOut { ok: true, counted: true, alert: false, blocked: 1, reconnect: false, fault: 7 }
+| 1 VerifyOut { ok: false, counted: false, alert: false, blocked: 1, reconnect: false, fault: 7 }
 --- sample 2
-| 2 VerifyOut { ok: false, counted: true, alert: false, blocked: 1, reconnect: false, fault: 7 }
+| 2 VerifyOut { ok: false, counted: false, alert: false, blocked: 1, reconnect: false, fault: 7 }
 --- sample 3
 | 3 VerifyOut { ok: false, counted: false, alert: false, blocked: 1, reconnect: false, fault: 7 }
 --- sample 4
@@ -110,6 +110,6 @@ sha256 1d9474db052c86749d8321d2be37a98f49a05d636909a518c7740ac590650fe5
 --- sample 5
 | 5 VerifyOut { ok: false, counted: false, alert: false, blocked: 0, reconnect: false, fault: 0 }
 --- sample 6
-| 6 VerifyOut { ok: true, counted: true, alert: false, blocked: 0, reconnect: false, fault: 0 }
+| 6 VerifyOut { ok: false, counted: false, alert: false, blocked: 0, reconnect: false, fault: 0 }
 --- sample 7
 | 7 VerifyOut { ok: true, counted: true, alert: false, blocked: 1, reconnect: false, fault: 7 }

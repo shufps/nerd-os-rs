@@ -325,16 +325,18 @@ mod tests {
     #[test]
     fn counts_blocks_and_clears() {
         let mut s = PoolCoinbase::default();
-        // without decoded data (height 0) a failure does not block
+        // without decoded data (height 0, a settings change before the
+        // first job): no check, no failure, no block
         let o = s.verify(0, cfg(1, true));
         assert!(o.verified && !o.reconnect && s.blocked(0) == block::NONE);
+        assert_eq!((s.pools[0].checks, s.pools[0].fails), (0, 0));
         // a decoded coinbase that does not pay the user
         s.pools[0].result.block_height = 870_000;
         let o = s.verify(0, cfg(1, true));
         assert!(o.verified && o.reconnect && o.check_fault);
         assert_eq!(s.blocked(0), block::ADDRESS_NOT_FOUND);
         s.verify(0, cfg(1, true));
-        assert_eq!((s.pools[0].checks, s.pools[0].fails), (3, 3));
+        assert_eq!((s.pools[0].checks, s.pools[0].fails), (2, 2));
         s.reset_counts(0);
         s.clear_blocked(0);
         assert_eq!((s.pools[0].checks, s.blocked(0)), (0, block::NONE));

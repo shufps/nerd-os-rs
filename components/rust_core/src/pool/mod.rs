@@ -292,7 +292,9 @@ pub fn verify(input: &VerifyInput) -> VerifyResult {
         blocked: input.blocked,
         ..Default::default()
     };
-    if input.mode == 0 {
+    // off, or no coinbase decoded yet (a settings change before the first
+    // job re-verifies empty data): not a check
+    if input.mode == 0 || input.block_height == 0 {
         return r;
     }
     // mode 1: the user's address must be paid
@@ -605,6 +607,14 @@ mod tests {
         });
         assert_eq!((r.blocked, r.reconnect), (block::NONE, false));
         assert!(!verify(&VerifyInput { mode: 0, ..base }).counted);
+        // no decoded coinbase yet: not counted (and not blocked)
+        let r = verify(&VerifyInput {
+            block_height: 0,
+            user_value_satoshis: 0,
+            total_value_satoshis: 0,
+            ..base
+        });
+        assert!(!r.counted && !r.reconnect && r.blocked == block::NONE);
         assert!(!any_usable([true, false], [true, false]));
         assert!(any_usable([true, true], [true, false]));
     }

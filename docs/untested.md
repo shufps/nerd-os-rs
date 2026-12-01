@@ -7,7 +7,7 @@ what a test would need. When an entry has been tested, delete it.
 
 ## Boards
 
-- **Boards other than the Q1373, Q1370, NerdAxeGaia, NerdAxe, NerdQAxe+ and NerdQAxe++** (`src/board/mod.rs`).
+- **Boards other than the Q1373, Q1370, NerdAxeGaia, NerdAxeGamma, NerdAxe, NerdQAxe+ and NerdQAxe++** (`src/board/mod.rs`).
   All twelve boards build, and the init sequence on the Q1373 and the Gaia
   is the same, line for line, as before. The NerdAxe (DS4432U DAC with
   INA260) and the NerdQAxe++ run the alpha releases. Not run on hardware:
@@ -16,7 +16,7 @@ what a test would need. When an entry has been tested, delete it.
     temperatures as with the C firmware).
   - NerdEKO and NerdHAXE-γ.
   - NerdOCTAXE-γ: VR detection on GPIO3, two TMP451 muxes.
-  - NerdAxeGamma.
+  - NerdQAxe++ rev7: its own TPS546 path and detection (see below).
 
   Each needs a flash and a comparison with the previous firmware (log of
   the init sequence, `/api/system/info`).

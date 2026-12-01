@@ -7,7 +7,7 @@ what a test would need. When an entry has been tested, delete it.
 
 ## Boards
 
-- **Boards other than the Q1373, Q1370, NerdAxeGaia, NerdAxeGamma, NerdAxe, NerdQAxe+ and NerdQAxe++** (`src/board/mod.rs`).
+- **Boards other than the Q1373, Q1370, NerdAxeGaia, NerdAxeGamma, NerdAxe, NerdQAxe+, NerdQAxe++ and NerdQX** (`src/board/mod.rs`).
   All twelve boards build, and the init sequence on the Q1373 and the Gaia
   is the same, line for line, as before. The NerdAxe (DS4432U DAC with
   INA260) and the NerdQAxe++ run the alpha releases. Not run on hardware:
@@ -20,6 +20,12 @@ what a test would need. When an entry has been tested, delete it.
 
   Each needs a flash and a comparison with the previous firmware (log of
   the init sequence, `/api/system/info`).
+
+  The NerdQX (board 501, 4× BM1370, TPS53647 with 3 phases) was compared
+  with the C firmware v1.0.34 by Claude (2026-12-01): the same init
+  sequence, 4/4 chips, ~6.3 TH/s and ~108 W at 777 MHz / 1200 mV, the same
+  chip, VR and board temperatures and fan behaviour, no rejects over 4
+  minutes; two pause/resume cycles and the frequency ramp (lower and back).
 
 ## Power / boards
 

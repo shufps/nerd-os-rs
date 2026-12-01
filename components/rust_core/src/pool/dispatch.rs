@@ -56,7 +56,7 @@ fn text(s: Option<&[u8]>) -> std::borrow::Cow<'_, str> {
 
 /// Acts on one parsed v1 message (`ok`: the parser's result).
 #[allow(clippy::too_many_arguments)]
-fn handle_v1(
+pub fn handle_v1(
     h: &mut impl V1Hooks,
     stats: &Stats,
     coinbase: &Coinbase,
@@ -217,13 +217,24 @@ pub fn dispatch_v1(
     line: &[u8],
     now_us: u64,
 ) {
+    let (m, ok) = parse_v1(session, line);
+    handle_v1(h, stats, coinbase, pool, tag, &m, ok, now_us);
+}
+
+/// Parses a Stratum v1 line (logged); the message and the parser's result.
+pub fn parse_v1(session: &Mutex<V1Session>, line: &[u8]) -> (Message, bool) {
     let mut m = Message::default();
     let ok = session
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .parse(line, &mut m);
     crate::pool::stratum_v1::session::log_parsed(ok, &m);
-    handle_v1(h, stats, coinbase, pool, tag, &m, ok, now_us);
+    (m, ok)
+}
+
+/// The message is work: a `mining.notify` with a time (as `valid_notify`).
+pub fn is_work(m: &Message, ok: bool) -> bool {
+    ok && m.method == MINING_NOTIFY && m.mining_notification.as_ref().is_some_and(|n| n.ntime != 0)
 }
 
 /// Takes every pending session event and acts on it (the former

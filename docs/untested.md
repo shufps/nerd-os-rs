@@ -108,3 +108,9 @@ Still to test: BM1370 (NerdQAxe++, NerdAxe Gamma) and a CAN slave (its frequency
 ## CAN with a short extranonce2 (PR #115)
 
 With a Stratum V1 pool that gives a 2 or 3 byte extranonce2 (e.g. NiceHash), the slave ID now sits in the top 7 bits of that width, and the master uses ID 0 while slaves are active (`slave_extranonce2()` in `mining/tasks.rs`). For 4 bytes or more the layout is unchanged. Covered by host tests only; needs a CAN master with slaves on such a pool, checking that the slaves' shares are accepted (no duplicates).
+
+## Failover: a pool counts as connected from its first work (#114)
+
+A pool now counts as connected (failover selection, the secondary's timer) from its first `mining.notify` (SV1) or its first job (SV2), not from its first answer. Tested by Claude on the Q1373 (2026-12-01) with a fake SV1 primary that answers subscribe, configure and authorize and then closes, every 10 s: the secondary (blitzpool, SV2) took over after ~40 s and kept mining with no rejects while the primary kept retrying.
+
+Still to test: an SV2 primary without work (connected from its first job), and the primary coming back with work and taking over again (covered by a host test).

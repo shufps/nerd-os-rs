@@ -43,6 +43,7 @@ use crate::pool::stratum_task::Family;
 use crate::pool::stratum_transport::{Kind, Transport};
 use crate::pool::stratum_v1::connection::{self as v1, Io, Transfer};
 use crate::pool::stratum_v1::lines::LineBuffer;
+use crate::pool::stratum_v1::method::MINING_NOTIFY;
 use crate::pool::stratum_v1::session::Session as V1Session;
 use crate::pool::stratum_v1::MiningNotify;
 use crate::pool::stratum_v2::connection::{self as v2, FrameIo, Readiness};
@@ -732,10 +733,9 @@ impl v1::Hooks for V1Loop<'_> {
     fn keepalive_enabled(&mut self) -> bool {
         config::get_u16(b"stratum_keep", k::STRATUM_KEEPALIVE_ENABLE_VALUE as u16) != 0
     }
-    fn connected(&mut self) {
-        self.m.on_event(self.t.pool, PolicyEvent::Connected);
-        self.t.connected.store(true, Release);
-    }
+    /// The first valid line; the pool counts as connected from its first
+    /// work (`Manager::work_arrived()`).
+    fn connected(&mut self) {}
     fn dispatch(&mut self, line: &[u8]) {
         // cut at a NUL byte, as the C string it once was
         let line = crate::util::cutil::until_nul(line);
@@ -776,11 +776,9 @@ impl v2::Hooks for V2Loop<'_> {
             || crate::power::mgmt::is_shutdown()
             || crate::mining::pause::pools_paused()
     }
-    fn connected(&mut self) {
-        let c = self.c;
-        c.m.on_event(c.t.pool, PolicyEvent::Connected);
-        c.t.connected.store(true, Release);
-    }
+    /// The channel is open; the pool counts as connected from its first job
+    /// (`Manager::work_arrived()`).
+    fn connected(&mut self) {}
     fn drain_events(&mut self) {
         let Proto::V2 { last_submit_us, .. } = &*self.c.proto else {
             return;
@@ -824,6 +822,7 @@ impl V2Hooks for V2Loop<'_> {
         pool_difficulty: u32,
     ) {
         let c = self.c;
+        c.m.work_arrived(c.t);
         // SV2: coinbase_prefix | extranonce_prefix | extranonce2 | suffix; the
         // verification gets coinbase_1 = prefix + extranonce_prefix, an empty
         // extranonce1 and the full extranonce size, so that coinbase_2 (the
@@ -1060,25 +1059,44 @@ impl Manager {
         self.apply(&a);
     }
 
+    /// The pool delivered work on this connection: only now it counts as
+    /// connected. A pool that answers but has no work (a proxy without its
+    /// upstream, one that drops after authorize) would otherwise keep the
+    /// failover from ever starting the secondary (#114).
+    fn work_arrived(&self, t: &Task) {
+        if !t.connected.load(Acquire) {
+            self.on_event(t.pool, PolicyEvent::Connected);
+            t.connected.store(true, Release);
+        }
+    }
+
     /// Hands a Stratum v1 line to `pool/dispatch.rs`.
     fn dispatch(&self, pool: usize, line: &[u8], session: &Mutex<V1Session>) {
-        let cfg = self.lock();
-        if !self.policy.accepts_notify_from(pool as i32) {
-            return;
-        }
         let Some(t) = self.task(pool) else {
             log!(Error, TAG, "stratum task is null");
             return;
         };
+        let (m, ok) = dispatch::parse_v1(session, line);
+        // before the lock (the policy event takes it): the first work makes
+        // the pool connected, and in failover mode the selected one
+        if dispatch::is_work(&m, ok) {
+            self.work_arrived(t);
+        }
+        let cfg = self.lock();
+        // failover: work only from the selected pool; the other one's session
+        // messages (subscribe, authorize, difficulty) are its own state
+        if m.method == MINING_NOTIFY && !self.policy.accepts_notify_from(pool as i32) {
+            return;
+        }
         let mut d = DispatchCtx { m: self, cfg: &cfg };
-        dispatch::dispatch_v1(
+        dispatch::handle_v1(
             &mut d,
-            session,
             &self.stats,
             &self.coinbase,
             pool as c_int,
             t.tag,
-            line,
+            &m,
+            ok,
             now_us(),
         );
     }
@@ -1891,6 +1909,61 @@ mod tests {
         m.on_event(0, PolicyEvent::Connected);
         assert!(s.stop.load(Acquire));
         assert_eq!(*lock(&s.timer_due_us), 0);
+    }
+
+    /// A SV1 connection as `stratum_v1/connection.rs` drives the hooks:
+    /// `connected()` on the first valid line, then every line dispatched.
+    fn v1_connection(m: &'static Manager, pool: usize, lines: &[&str]) {
+        let t = m.task(pool).unwrap();
+        let session = Mutex::new(V1Session::default());
+        let mut lp = V1Loop {
+            m,
+            t,
+            session: &session,
+        };
+        for (i, line) in lines.iter().enumerate() {
+            if i == 0 {
+                v1::Hooks::connected(&mut lp);
+            }
+            v1::Hooks::dispatch(&mut lp, line.as_bytes());
+        }
+    }
+
+    #[test]
+    fn a_primary_without_work_does_not_hold_off_the_secondary() {
+        // #114: a primary that answers and then drops, again and again
+        let _g = crate::config::tests::LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let _j = crate::mining::jobs::test_support::fresh();
+        let m = manager(false);
+        let s = m.task(1).unwrap();
+        m.task(0).unwrap().stop.store(false, Release);
+        let answers = [
+            r#"{"id":1,"result":[[["mining.notify","ae6812eb4cd7735a302a8a9dd95cf71f"]],"08000002",4],"error":null}"#,
+            r#"{"id":2,"result":true,"error":null}"#,
+            r#"{"id":null,"method":"mining.set_difficulty","params":[1024]}"#,
+        ];
+        for _ in 0..3 {
+            // the stratum task reconnects the primary before the 30 s timer
+            m.on_event(0, PolicyEvent::Disconnected);
+            v1_connection(m, 0, &answers);
+            // answered, but no work: not connected, the secondary's timer
+            // keeps running
+            assert!(!m.is_connected(0));
+            assert_ne!(*lock(&s.timer_due_us), 0);
+        }
+        // the timer fires: the secondary connects and is selected with its
+        // first work
+        m.on_event(1, PolicyEvent::ReconnectTimer);
+        assert!(!s.stop.load(Acquire));
+        let notify = r#"{"params":["1","4d16b6f85af6e2198f44ae2a6de67f78487ae5611b77c6c0440b921e00000000","01000000010000000000000000000000000000000000000000000000000000000000000000ffffffff20020862062f503253482f04b8864e5008","072f736c7573682f000000000100f2052a010000001976a914d23fcdf86f7e756a64a7a9688ef9903327048ed988ac00000000",[],"20000000","1703a30c","66b9a2f0",true],"id":null,"method":"mining.notify"}"#;
+        v1_connection(m, 1, &[answers[0], notify]);
+        assert!(m.is_connected(1) && m.policy.accepts_notify_from(1));
+        // a primary with work takes over again and drops the secondary
+        v1_connection(m, 0, &[answers[0], answers[1], notify]);
+        assert!(m.is_connected(0) && m.policy.accepts_notify_from(0));
+        assert!(s.stop.load(Acquire));
     }
 
     #[test]

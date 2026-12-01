@@ -103,7 +103,9 @@ Also tested on the NerdQAxe+ (BM1368: the chip temperature reads over the UART r
 
 And on the NerdAxe Gaia (BM1373 with TPS546 + LDO): two pause/resume cycles, 940 mV / 300 MHz lowered to 930 mV / 280 MHz (the voltage after the ramp down) and back (the voltage first).
 
-Still to test: BM1370 (NerdQAxe++, NerdAxe Gamma) and a CAN slave (its frequency comes from the master).
+And on the NerdAxe Gamma (BM1370, 2026-12-01): two pause/resume cycles, 1150 mV / 515 MHz lowered to 1140 mV / 490 MHz (the voltage after the ramp down) and back (the voltage first).
+
+Still to test: a CAN slave (its frequency comes from the master).
 
 ## CAN with a short extranonce2 (PR #115)
 

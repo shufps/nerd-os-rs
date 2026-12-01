@@ -114,3 +114,7 @@ With a Stratum V1 pool that gives a 2 or 3 byte extranonce2 (e.g. NiceHash), the
 A pool now counts as connected (failover selection, the secondary's timer) from its first `mining.notify` (SV1) or its first job (SV2), not from its first answer. Tested by Claude on the Q1373 (2026-12-01) with a fake SV1 primary that answers subscribe, configure and authorize and then closes, every 10 s: the secondary (blitzpool, SV2) took over after ~40 s and kept mining with no rejects while the primary kept retrying.
 
 Still to test: an SV2 primary without work (connected from its first job), and the primary coming back with work and taking over again (covered by a host test).
+
+## EMC2101 internal temperature below 0 °C (PR #118)
+
+The internal temperature is read as two's complement (`drivers/emc2101.rs`), so a NerdAxe started below 0 °C no longer reads ~256 °C and trips the overheat shutdown. Host tests only (golden test: only the samples at 0x80 and above change, to negative values); needs a NerdAxe (or Gamma/Gaia before the chain is initialized) started below 0 °C.

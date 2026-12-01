@@ -97,9 +97,16 @@ pub fn handle_v1(
             }
         }
         MINING_SET_DIFFICULTY => {
-            stats.with(|s| s.set_pool_difficulty(pool, m.new_difficulty));
-            if jobs::v1_set_difficulty(pool, m.new_difficulty) {
-                log!(Info, tag, "Set stratum difficulty: {}", m.new_difficulty);
+            // a difficulty below 1 (a fraction, or a value that isn't a
+            // number) is read as 0: every nonce the chips return would be
+            // submitted to the pool
+            let difficulty = m.new_difficulty.max(1);
+            if m.new_difficulty == 0 {
+                log!(Warn, tag, "pool difficulty below 1, using 1");
+            }
+            stats.with(|s| s.set_pool_difficulty(pool, difficulty));
+            if jobs::v1_set_difficulty(pool, difficulty) {
+                log!(Info, tag, "Set stratum difficulty: {}", difficulty);
             }
         }
         MINING_SET_VERSION_MASK | STRATUM_RESULT_VERSION_MASK => {
@@ -380,6 +387,28 @@ mod tests {
             (pool_diff, job_id.as_str(), en2.as_str(), pool),
             (8192, "1d2e", "00000001", 1)
         );
+    }
+
+    #[test]
+    fn a_difficulty_below_1_is_used_as_1() {
+        let mut t = V1::new();
+        t.line(1, SUBSCRIBE, 0);
+        for d in ["0.5", "0", "\"x\""] {
+            t.line(
+                1,
+                &format!(r#"{{"id":null,"method":"mining.set_difficulty","params":[{d}]}}"#),
+                0,
+            );
+            t.line(1, &NOTIFY.replace('\n', ""), 0);
+            assert_eq!(job(1).unwrap().0, 1, "difficulty {d}");
+        }
+        t.line(
+            1,
+            r#"{"id":null,"method":"mining.set_difficulty","params":[1024]}"#,
+            0,
+        );
+        t.line(1, &NOTIFY.replace('\n', ""), 0);
+        assert_eq!(job(1).unwrap().0, 1024);
     }
 
     fn old_job() -> crate::pool::stratum_v2::session::StandardJob {

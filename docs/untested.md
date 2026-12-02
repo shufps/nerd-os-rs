@@ -7,15 +7,18 @@ what a test would need. When an entry has been tested, delete it.
 
 ## Boards
 
-- **Boards other than the Q1373, Q1370, NerdAxeGaia, NerdAxeGamma, NerdAxe, NerdQAxe+, NerdQAxe++ and NerdQX** (`src/board/mod.rs`).
+- **Boards other than the Q1373, Q1370, NerdAxeGaia, NerdAxeGamma, NerdAxe, NerdQAxe+, NerdQAxe++, NerdQX and NerdOCTAXE-γ** (`src/board/mod.rs`).
   All twelve boards build, and the init sequence on the Q1373 and the Gaia
   is the same, line for line, as before. The NerdAxe (DS4432U DAC with
   INA260) and the NerdQAxe++ run the alpha releases. Not run on hardware:
   - NerdOCTAXE+: control pins on GPIOs, chip temperatures from the ASICs
     every 15 s (the same code ran on a NerdQAxe+: hashrate, power and chip
-    temperatures as with the C firmware).
-  - NerdEKO and NerdHAXE-γ.
-  - NerdOCTAXE-γ: VR detection on GPIO3, two TMP451 muxes.
+    temperatures as with the C firmware). Practically none exist (it was
+    never sold).
+  - NerdEKO: only single units exist.
+  - NerdHAXE-γ.
+  - NerdOCTAXE-γ with the TMP451 muxes (chip temperatures per ASIC); this
+    variant is not in the field.
   - NerdQAxe++ rev7: its own TPS546 path and detection (see below).
 
   Each needs a flash and a comparison with the previous firmware (log of
@@ -26,6 +29,19 @@ what a test would need. When an entry has been tested, delete it.
   sequence, 4/4 chips, ~6.3 TH/s and ~108 W at 777 MHz / 1200 mV, the same
   chip, VR and board temperatures and fan behaviour, no rejects over 4
   minutes; two pause/resume cycles and the frequency ramp (lower and back).
+
+  The NerdOCTAXE-γ (board 501, 8× BM1370, without the TMP451 muxes) was
+  tested by Claude (2026-12-02) in both VR variants of the GPIO3
+  detection:
+  - GPIO3 LOW, TPS53647 with 4 phases: compared with the C firmware
+    v1.0.34, the same init sequence (both muxes reported missing, no
+    abort), 8/8 chips, 9.70 / 9.80 TH/s and 191 / 192 W at 600 MHz /
+    1150 mV (C / Rust), the same temperatures and fans, no rejects;
+  - GPIO3 HIGH, TPS53667 with 6 phases (phase shedding off): 8/8 chips,
+    9.77 TH/s at 160 W, no rejects (no C comparison: the same ESP32 module
+    was moved over);
+  - on both: two pause/resume cycles and the frequency ramp (lower and
+    back).
 
 ## Power / boards
 

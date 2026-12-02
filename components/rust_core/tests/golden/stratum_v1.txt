@@ -1,7 +1,7 @@
 # Golden outputs (the former C/C++ code), see tests/golden/mod.rs
 === lenient_syntax_matches_reference
 count 42448
-sha256 e351fc2c9cbbb937bcecf5ef7d9579031797239743e419464a384adfbe0858a3
+sha256 def4e79aaf53d51e24aadeb36117c66f1fa85dc1cd2340b29fd0752bf25b8610
 --- sample 0
 | 0 ok=false method=0 id=-1 en2_len=0 en=None abandon=0 diff=0 mask=0x0 success=false
 --- sample 1
@@ -76,7 +76,7 @@ sha256 5b09ebd9a26ad241316fd48a1f17021b095bbbf380c8370647592af7e4df4922
 | <end>
 === parse_matches_reference
 count 100000
-sha256 c722d8d2d4a28dce3baefd24baf8f820a33df764202fa7a646f4bff599ea8a12
+sha256 c82d61b7d20ad868677f3251872f3baab2f028921679ace46bf8202a27ca6156
 --- sample 0
 | 0 ok=false method=8 id=1 en2_len=0 en=None abandon=0 diff=0 mask=0x0 success=false
 --- sample 1

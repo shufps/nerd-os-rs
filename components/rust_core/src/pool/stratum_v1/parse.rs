@@ -55,7 +55,7 @@ fn parse_method(doc: &Json, method_str: &[u8], message: &mut Message) -> bool {
     match message.method {
         method::MINING_NOTIFY => parse_notify(params, message),
         method::MINING_SET_DIFFICULTY => {
-            message.new_difficulty = params.at(0).to_u32();
+            message.new_difficulty = difficulty(params.at(0));
             true
         }
         method::MINING_SET_VERSION_MASK => match params.at(0).as_cstr() {
@@ -168,6 +168,19 @@ fn parse_result(doc: &Json) -> bool {
     doc.get("error").is_null() && doc.get("result").as_bool().unwrap_or(false)
 }
 
+/// The pool difficulty of `mining.set_difficulty`: a fraction rounded up
+/// (0.5 -> 1, 1234.56 -> 1235), so no share between the integer part and the
+/// real difficulty goes out to be rejected as too low; not a number,
+/// negative or beyond `u32` stays 0 as before.
+fn difficulty(v: &Json) -> u32 {
+    let d = v.to_f64().ceil();
+    if (0.0..=u32::MAX as f64).contains(&d) {
+        d as u32
+    } else {
+        0
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -215,6 +228,24 @@ mod tests {
             assert!(!p.1, "{bad}");
             assert_eq!(p.0.method, method::MINING_NOTIFY);
         }
+    }
+
+    #[test]
+    fn a_fractional_difficulty_is_rounded_up() {
+        let diff = |v: &str| {
+            parse_str(&format!(
+                r#"{{"id":null,"method":"mining.set_difficulty","params":[{v}]}}"#
+            ))
+            .0
+            .new_difficulty
+        };
+        assert_eq!(diff("1024"), 1024);
+        assert_eq!(diff("1234.56"), 1235);
+        assert_eq!(diff("0.5"), 1);
+        assert_eq!(diff("1e3"), 1000);
+        assert_eq!(diff("\"x\""), 0);
+        assert_eq!(diff("-5"), 0);
+        assert_eq!(diff("4294967296"), 0);
     }
 
     #[test]
@@ -303,7 +334,7 @@ mod tests {
         assert_eq!(parse_str(cases[0].0).0.version_mask, 0x1fff_e000);
         assert!(parse_str(cases[2].0).0.response_success);
         assert!(!parse_str(cases[3].0).0.response_success);
-        assert_eq!(parse_str(cases[4].0).0.new_difficulty, 0); // truncated, like ArduinoJson
+        assert_eq!(parse_str(cases[4].0).0.new_difficulty, 1); // 0.5 rounded up
     }
 
     #[test]

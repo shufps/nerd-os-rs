@@ -7,7 +7,7 @@ what a test would need. When an entry has been tested, delete it.
 
 ## Boards
 
-- **Boards other than the Q1373, Q1370, NerdAxeGaia, NerdAxeGamma, NerdAxe, NerdQAxe+, NerdQAxe++, NerdQX and NerdOCTAXE-γ** (`src/board/mod.rs`).
+- **Boards other than the Q1373, Q1370, NerdAxeGaia, NerdAxeGamma, NerdAxe, NerdQAxe+, NerdQAxe++, NerdQX, NerdOCTAXE-γ and NerdHAXE-γ** (`src/board/mod.rs`).
   All twelve boards build, and the init sequence on the Q1373 and the Gaia
   is the same, line for line, as before. The NerdAxe (DS4432U DAC with
   INA260) and the NerdQAxe++ run the alpha releases. Not run on hardware:
@@ -16,7 +16,6 @@ what a test would need. When an entry has been tested, delete it.
     temperatures as with the C firmware). Practically none exist (it was
     never sold).
   - NerdEKO: only single units exist.
-  - NerdHAXE-γ.
   - NerdOCTAXE-γ with the TMP451 muxes (chip temperatures per ASIC); this
     variant is not in the field.
   - NerdQAxe++ rev7: its own TPS546 path and detection (see below).
@@ -42,6 +41,14 @@ what a test would need. When an entry has been tested, delete it.
     was moved over);
   - on both: two pause/resume cycles and the frequency ramp (lower and
     back).
+
+  The NerdHAXE-γ (6× BM1370, TPS53647 with 4 phases; a NerdQAxe++ with
+  six chips and the same init) was tested by Claude (2026-12-02) over the
+  network only, flashed by OTA from the C firmware v1.1.0-alpha2, logs over
+  the websocket (so the early init log was not captured): 6/6 chips,
+  7.24 / 7.27 TH/s and 128.5 / 126 W at 600 MHz / 1080 mV (C / Rust), the
+  same temperatures and fans, no rejects; two pause/resume cycles and the
+  frequency ramp (lower and back).
 
 ## Power / boards
 

@@ -268,7 +268,8 @@ template was 7.66 MB of JSON with 1,131 transactions. The miner read it in
 20 seconds and found a block of **3,670,366 bytes and 3,990,013 weight units**
 (the limit is 4,000,000), which the node accepted. Its coinbase paid the
 subsidy plus exactly the template's fees, and the miner always had at
-least 3 MB of memory left.
+least 3 MB of memory left. The script that fills the mempool is
+`tools/gbt/fill_mempool.py`.
 
 **5. Real mainnet consensus, without real proof of work.** Bitcoin Core can
 check a block without its proof of work: `getblocktemplate` in
@@ -285,7 +286,8 @@ the miner builds:
   upload arrives intact.
 
 **6. The proposal proxy: the miner against mainnet.** A small proxy (about a
-hundred lines of Python) sits between the miner and a mainnet node:
+hundred lines of Python, `tools/gbt/proposal_proxy.py`) sits between the
+miner and a mainnet node:
 - It passes `getblocktemplate` and `getmininginfo` through, but replaces the
   difficulty with a very easy one. The miner then "finds blocks" on real
   mainnet templates every few minutes.
@@ -319,3 +321,5 @@ to 6.
 | `components/rust_core/src/pool/gbt_client.rs` | the RPC loop: long polling, the empty block, shares, `submitblock` |
 | `components/rust_core/src/pool/manager.rs` | the connection to the pool manager, the job hook, the coinbase verification |
 | `components/rust_core/examples/gbt_regtest.rs` | the PC prototype that mines on a regtest node |
+| `tools/gbt/fill_mempool.py` | fills a regtest mempool for a maximally full block |
+| `tools/gbt/proposal_proxy.py` | the proposal proxy: the miner's blocks checked by a mainnet node |

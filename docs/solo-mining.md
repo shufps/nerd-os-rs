@@ -47,16 +47,23 @@ It prints a line to add to `bitcoin.conf` and a newly generated password.
 Keep the password; the node only stores a salted hash of it. You can also
 pass your own password as a second argument.
 
-Then add to `bitcoin.conf` (adjust the network to your LAN):
+Then add to `bitcoin.conf`, with your node's LAN address and network:
 
 ```ini
 server=1
-rpcbind=0.0.0.0
+rpcbind=127.0.0.1
+rpcbind=192.168.0.10
+rpcallowip=127.0.0.1
 rpcallowip=192.168.0.0/24
 <the rpcauth=miner:… line printed by rpcauth.py>
 rpcwhitelist=miner:getblocktemplate,submitblock,getbestblockhash,getmininginfo,waitfornewblock
 rpcwhitelistdefault=0
 ```
+
+Bind the RPC interface only to localhost and the node's LAN address, not to
+`0.0.0.0`: that would open it on every network interface of the machine
+(a VPN, Docker networks, a public address), and only `rpcallowip` would
+still stand in the way. Never forward the RPC port to the internet.
 
 `rpcwhitelistdefault=0` matters: as soon as any whitelist exists, Bitcoin
 Core otherwise takes all rights away from users without one, including your

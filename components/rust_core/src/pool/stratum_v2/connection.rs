@@ -16,8 +16,18 @@ use crate::log::log;
 
 const TAG: &core::ffi::CStr = c"stratum_v2";
 
-/// Largest frame payload accepted (the former receive buffer).
-pub const MAX_RECV_SIZE: usize = 16384;
+/// Largest frame payload accepted: a NewExtendedMiningJob with a full
+/// merkle path and both coinbase parts at their `B0_64K` maximum. Pools
+/// that pay many miners in the coinbase send coinbase suffixes of tens of
+/// KB. The buffer is allocated once per connection, in PSRAM.
+pub const MAX_RECV_SIZE: usize = 4 // channel_id
+    + 4 // job_id
+    + (1 + 4) // min_ntime
+    + 4 // version
+    + 1 // version_rolling_allowed
+    + (1 + p::MAX_MERKLE_BRANCHES * 32) // merkle_path
+    + (2 + 65_535) // coinbase_tx_prefix
+    + (2 + 65_535); // coinbase_tx_suffix
 /// SetupConnection.flags: the ASICs always roll version bits.
 const SETUP_FLAGS_REQUIRES_VERSION_ROLLING: u32 = 1 << 2;
 const SETUP_FLAGS_REQUIRES_STANDARD_JOBS: u32 = 1 << 0;

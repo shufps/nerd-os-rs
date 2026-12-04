@@ -37,6 +37,12 @@ pub const ACT2_LEN: usize = 234;
 const CERT_LEN: usize = 74;
 /// Encrypted frame header: 6 bytes plus tag.
 pub const ENC_HEADER_LEN: usize = FRAME_HEADER_SIZE + TAG_LEN;
+/// Largest Noise message (ciphertext and tag). A longer frame payload is
+/// split into chunks of this size, each encrypted with the next nonce
+/// (`MAX_CT_LEN` in the SV2 specification, 04-Protocol-Security).
+pub const MAX_CT_LEN: usize = 65_535;
+/// Payload bytes in a full chunk (`MAX_PT_LEN` in the specification).
+pub const MAX_PT_LEN: usize = MAX_CT_LEN - TAG_LEN;
 
 const TAG: &CStr = c"sv2_noise";
 
@@ -245,14 +251,20 @@ impl Sender {
     }
 
     /// An SV2 frame as sent: encrypted header, then the encrypted payload
-    /// (if any). None if `frame` is shorter than a frame header.
+    /// (if any) in chunks of at most `MAX_PT_LEN` bytes. None if `frame` is
+    /// shorter than a frame header.
     pub fn encrypt_frame(&mut self, frame: &[u8]) -> Option<(Vec<u8>, Option<Vec<u8>>)> {
         if frame.len() < FRAME_HEADER_SIZE {
             return None;
         }
         let header = self.next(&frame[..FRAME_HEADER_SIZE]);
-        let payload =
-            (frame.len() > FRAME_HEADER_SIZE).then(|| self.next(&frame[FRAME_HEADER_SIZE..]));
+        let payload = (frame.len() > FRAME_HEADER_SIZE).then(|| {
+            let mut out = Vec::new();
+            for chunk in frame[FRAME_HEADER_SIZE..].chunks(MAX_PT_LEN) {
+                out.extend_from_slice(&self.next(chunk));
+            }
+            out
+        });
         Some((header, payload))
     }
 
@@ -318,17 +330,24 @@ impl Receiver {
             log!(Error, TAG, "Payload too large: {len} > {}", buf.len());
             return None;
         }
+        // A payload over MAX_PT_LEN bytes arrives as several Noise messages.
+        let first = len.min(MAX_PT_LEN);
         let mut enc = Vec::new();
-        if enc.try_reserve_exact(len + TAG_LEN).is_err() {
+        if enc.try_reserve_exact(first + TAG_LEN).is_err() {
             return None;
         }
-        enc.resize(len + TAG_LEN, 0);
-        if !wire.read_exact(&mut enc) {
-            return None;
-        }
-        if !self.decrypt_payload(&enc, &mut buf[..len]) {
-            log!(Error, TAG, "Failed to decrypt payload");
-            return None;
+        let mut done = 0;
+        while done < len {
+            let chunk = (len - done).min(MAX_PT_LEN);
+            enc.resize(chunk + TAG_LEN, 0);
+            if !wire.read_exact(&mut enc) {
+                return None;
+            }
+            if !self.decrypt_payload(&enc, &mut buf[done..done + chunk]) {
+                log!(Error, TAG, "Failed to decrypt payload");
+                return None;
+            }
+            done += chunk;
         }
         Some(hdr)
     }
@@ -634,5 +653,34 @@ mod tests {
         assert_eq!(rx.recv(&mut pipe, &mut buf), Some([0, 0, 0x1b, 3, 0, 0]));
         assert_eq!(&buf[..3], &[0xaa, 0xbb, 0xcc]);
         assert_eq!(rx.recv(&mut pipe, &mut buf), Some([0, 0, 0x1c, 0, 0, 0]));
+    }
+
+    #[test]
+    fn a_payload_over_one_noise_message_goes_in_chunks() {
+        let mut tx = Sender {
+            key: [7; 32],
+            nonce: 0,
+        };
+        let mut rx = Receiver {
+            key: [7; 32],
+            nonce: 0,
+        };
+        let mut pipe = Pipe::default();
+        // two full chunks and one of 3 bytes: a NewExtendedMiningJob (0x1f)
+        let len = 2 * MAX_PT_LEN + 3;
+        let header = [0, 0, 0x1f, len as u8, (len >> 8) as u8, (len >> 16) as u8];
+        let mut frame = header.to_vec();
+        frame.extend((0..len).map(|i| i as u8));
+        assert!(tx.send(&mut pipe, &frame));
+        assert_eq!(pipe.writes[0].len(), ENC_HEADER_LEN + len + 3 * TAG_LEN);
+        let mut buf = vec![0u8; len];
+        assert_eq!(rx.recv(&mut pipe, &mut buf), Some(header));
+        assert_eq!(&buf[..], &frame[FRAME_HEADER_SIZE..]);
+        // one nonce per Noise message: the header and three chunks
+        assert_eq!(tx.nonce, 4);
+        assert_eq!(rx.nonce, 4);
+        // a payload one byte larger than the buffer is refused
+        assert!(tx.send(&mut pipe, &frame));
+        assert_eq!(rx.recv(&mut pipe, &mut buf[..len - 1]), None);
     }
 }

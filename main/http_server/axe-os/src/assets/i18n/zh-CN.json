@@ -186,7 +186,7 @@
     "STRATUM_PROTOCOL": "Stratum 协议",
     "STRATUM_V1": "Stratum V1",
     "STRATUM_V2": "Stratum V2",
-    "STRATUM_GBT": "Bitcoin Core（独立挖矿，getblocktemplate）",
+    "STRATUM_GBT": "Bitcoin Core（独立挖矿，getblocktemplate，实验性）",
     "STRATUM_GBT_HINT": "直接连接您自己的 Bitcoin Core 节点独立挖矿，无需矿池。节点设置：nerd-os-rs 仓库中的 docs/solo-mining.md。",
     "PRIMARY_POOL": "主矿池",
     "FALLBACK_POOL": "备用矿池",

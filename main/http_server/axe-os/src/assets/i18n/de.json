@@ -188,7 +188,7 @@
     "STRATUM_PROTOCOL": "Stratum-Protokoll",
     "STRATUM_V1": "Stratum V1",
     "STRATUM_V2": "Stratum V2",
-    "STRATUM_GBT": "Bitcoin Core (solo, getblocktemplate)",
+    "STRATUM_GBT": "Bitcoin Core (solo, getblocktemplate, experimentell)",
     "STRATUM_GBT_HINT": "Solo-Mining gegen deinen eigenen Bitcoin-Core-Node, ohne Pool dazwischen. Node-Einrichtung: docs/solo-mining.md im nerd-os-rs-Repository.",
     "PRIMARY_POOL": "Primärer Pool",
     "FALLBACK_POOL": "Fallback-Pool",

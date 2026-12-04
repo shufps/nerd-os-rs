@@ -186,7 +186,7 @@
     "STRATUM_PROTOCOL": "Protokół Stratum",
     "STRATUM_V1": "Stratum V1",
     "STRATUM_V2": "Stratum V2",
-    "STRATUM_GBT": "Bitcoin Core (solo, getblocktemplate)",
+    "STRATUM_GBT": "Bitcoin Core (solo, getblocktemplate, eksperymentalne)",
     "STRATUM_GBT_HINT": "Kopanie solo na własnym węźle Bitcoin Core, bez puli pośredniczącej. Konfiguracja węzła: docs/solo-mining.md w repozytorium nerd-os-rs.",
     "PRIMARY_POOL": "Pula główna",
     "FALLBACK_POOL": "Pula zapasowa",

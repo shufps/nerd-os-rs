@@ -147,8 +147,8 @@ fn decode_varint(data: &[u8], offset: &mut usize) -> u64 {
     }
 }
 
-/// The scriptPubKey a mainnet address pays to (P2PKH, P2SH, P2WPKH, P2WSH,
-/// P2TR, and the Bitcoin Cash CashAddr forms). Coinbase outputs are matched
+/// The scriptPubKey an address pays to: P2PKH, P2SH, P2WPKH, P2WSH and P2TR
+/// of the Bitcoin networks, and the Bitcoin Cash CashAddr forms (mainnet). Coinbase outputs are matched
 /// against these raw bytes, which is case-correct for Base58 addresses,
 /// unlike comparing address strings.
 ///
@@ -160,7 +160,7 @@ fn address_to_script_pubkey(addr: &[u8]) -> Option<Vec<u8>> {
 
     // SegWit (bech32/bech32m) of the Bitcoin networks: "bc" (mainnet), "tb"
     // (testnet, signet), "bcrt" (regtest); anything else falls through to
-    // Base58.
+    // CashAddr and Base58.
     if let Some((_, version, program)) = core::str::from_utf8(addr)
         .ok()
         .and_then(|s| bech32::segwit::decode(s).ok())

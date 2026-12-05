@@ -49,9 +49,9 @@ impl ChainGuard {
     /// A new job at `height`: whether it belongs to the pool's chain. The
     /// verdict is kept for the job's shares.
     pub fn on_job(&mut self, job_id: &[u8], height: u32) -> bool {
-        let fits = self
-            .median()
-            .map_or(true, |m| height + BELOW >= m && height <= m + ABOVE);
+        let fits = self.median().map_or(true, |m| {
+            height.saturating_add(BELOW) >= m && height <= m.saturating_add(ABOVE)
+        });
         self.heights.push_back(height);
         if self.heights.len() > WINDOW {
             self.heights.pop_front();
@@ -128,6 +128,16 @@ mod tests {
             switched.is_some_and(|n| n <= WINDOW as u32 / 2 + 4),
             "{switched:?}"
         );
+    }
+
+    #[test]
+    fn heights_at_the_top_of_the_range_do_not_overflow() {
+        let mut g = ChainGuard::default();
+        for n in 0..10 {
+            g.on_job(&id(n), u32::MAX - 1);
+        }
+        assert!(g.on_job(&id(10), u32::MAX));
+        assert!(!g.on_job(&id(11), 5));
     }
 
     #[test]

@@ -635,10 +635,15 @@ pub fn submit_block_retrying(
         match submit_block(rpc, block) {
             Err(e) if transient(&e) => match pauses.next() {
                 Some(&ms) => {
+                    let what = match e {
+                        Fail::Connect => "no connection to the node",
+                        Fail::Http(_) => "the node's work queue is full",
+                        _ => "the answer broke off",
+                    };
                     log!(
                         Warn,
                         c"gbt",
-                        "submitblock failed ({e}), sending it again in {ms} ms"
+                        "submitblock: {what}, sending the block again in {ms} ms"
                     );
                     sleep_ms(ms);
                 }

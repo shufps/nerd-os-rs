@@ -612,7 +612,47 @@ pub enum Submitted {
     Unknown,
 }
 
-/// A share of `job_id` (the result task's fields).
+/// A block that failed in transport (no connection, the answer broken
+/// off, the node's work queue full) is sent again after these pauses (ms):
+/// a found block must not be lost to a WiFi hiccup.
+const SUBMIT_RETRY_MS: [u32; 3] = [500, 1000, 2000];
+
+/// A failure of the transport, not an answer of the node.
+fn transient(f: &Fail) -> bool {
+    matches!(f, Fail::Connect | Fail::Read | Fail::Http(503))
+}
+
+/// `submitblock` with retries on transport failures (`SUBMIT_RETRY_MS`).
+/// A node that already has the block answers "duplicate": the answer to an
+/// earlier attempt was lost after the node took it, so it counts as taken.
+pub fn submit_block_retrying(
+    rpc: &mut impl Rpc,
+    block: &Block,
+    sleep_ms: &mut dyn FnMut(u32),
+) -> Result<Option<String>, Fail> {
+    let mut pauses = SUBMIT_RETRY_MS.iter();
+    loop {
+        match submit_block(rpc, block) {
+            Err(e) if transient(&e) => match pauses.next() {
+                Some(&ms) => {
+                    log!(
+                        Warn,
+                        c"gbt",
+                        "submitblock failed ({e}), sending it again in {ms} ms"
+                    );
+                    sleep_ms(ms);
+                }
+                None => return Err(e),
+            },
+            Ok(Some(reason)) if reason == "duplicate" => return Ok(None),
+            other => return other,
+        }
+    }
+}
+
+/// A share of `job_id` (the result task's fields); `sleep_ms` waits between
+/// the attempts of a block's `submitblock`.
+#[allow(clippy::too_many_arguments)]
 pub fn submit(
     rpc: &mut impl Rpc,
     session: &Mutex<Session>,
@@ -621,6 +661,7 @@ pub fn submit(
     ntime: u32,
     nonce: u32,
     version: u32,
+    sleep_ms: &mut dyn FnMut(u32),
 ) -> Result<Submitted, Fail> {
     let id: Option<u32> = core::str::from_utf8(job_id)
         .ok()
@@ -648,7 +689,7 @@ pub fn submit(
     let mut display = hash;
     display.reverse();
     let hash = crate::util::cutil::to_hex(&display);
-    Ok(match submit_block(rpc, &block)? {
+    Ok(match submit_block_retrying(rpc, &block, sleep_ms)? {
         None => Submitted::Accepted {
             hash,
             difficulty,
@@ -897,6 +938,9 @@ mod tests {
         /// answers `waitfornewblock`: the waits so far, a new block at
         /// this wait
         waits: Option<(u32, u32)>,
+        /// the next submitblocks fail like this; with `true` the node took
+        /// the block before the answer broke off
+        submit_fails: Vec<(Fail, bool)>,
     }
 
     fn template_json(tip: u8) -> String {
@@ -930,8 +974,20 @@ mod tests {
                 template_json(self.tip)
             } else if body.contains("submitblock") {
                 let hex = body.split("[\"").nth(1).unwrap().split('"').next().unwrap();
-                self.submitted.push(hex.as_bytes().to_vec());
-                r#"{"result":null,"error":null,"id":1}"#.to_string()
+                let known = self.submitted.iter().any(|b| b == hex.as_bytes());
+                if !self.submit_fails.is_empty() {
+                    let (f, took) = self.submit_fails.remove(0);
+                    if took && !known {
+                        self.submitted.push(hex.as_bytes().to_vec());
+                    }
+                    return Err(f);
+                }
+                if known {
+                    r#"{"result":"duplicate","error":null,"id":1}"#.to_string()
+                } else {
+                    self.submitted.push(hex.as_bytes().to_vec());
+                    r#"{"result":null,"error":null,"id":1}"#.to_string()
+                }
             } else if body.contains("waitfornewblock") && self.waits.is_some() {
                 let (n, at) = self.waits.as_mut().unwrap();
                 *n += 1;
@@ -1033,6 +1089,7 @@ mod tests {
             fail: None,
             mining_info: false,
             waits: None,
+            submit_fails: vec![],
         });
         let mut f = Fake {
             node: &node,
@@ -1061,6 +1118,7 @@ mod tests {
             fail: None,
             mining_info: true,
             waits: Some((0, 4)),
+            submit_fails: vec![],
         });
         let mut f = Fake {
             node: &node,
@@ -1091,6 +1149,7 @@ mod tests {
             fail: None,
             mining_info: false,
             waits: None,
+            submit_fails: vec![],
         });
         let polls = (STALE_MS / POLL_MS as u64) as u32 + 10;
         let mut f = Fake {
@@ -1164,6 +1223,7 @@ mod tests {
             fail: None,
             mining_info: true,
             waits: None,
+            submit_fails: vec![],
         });
         let mut f = Fake {
             node: &node,
@@ -1210,6 +1270,7 @@ mod tests {
             work.template.curtime,
             n,
             0x2000_0000,
+            &mut |_| {},
         );
         assert!(matches!(r, Ok(Submitted::Accepted { .. })), "{r:?}");
     }
@@ -1223,6 +1284,7 @@ mod tests {
             fail: None,
             mining_info: false,
             waits: None,
+            submit_fails: vec![],
         });
         let mut f = Fake {
             node: &node,
@@ -1243,6 +1305,74 @@ mod tests {
     }
 
     #[test]
+    fn a_block_is_sent_again_after_transport_failures() {
+        let node = Mutex::new(Node {
+            tip: 7,
+            submitted: vec![],
+            templates_sent: 0,
+            fail: None,
+            mining_info: false,
+            waits: None,
+            submit_fails: vec![],
+        });
+        let s = session();
+        let mut f = Fake {
+            node: &node,
+            now: 0,
+            polls: 1,
+            new_block_at: None,
+            jobs: vec![],
+            contents: vec![],
+            hold_at: None,
+            answers: 0,
+        };
+        run(&mut Shared(&node), &mut f, &s, c"t");
+        let work = s.lock().unwrap().works[0].1.clone();
+        // blocks for different nonces
+        let mut blocks = (0u32..).filter(|&n| {
+            work.solve(b"00000000", 1_700_000_000, n, 0x2000_0000)
+                .unwrap()
+                .1
+                .is_some()
+        });
+        let mut send = |fails: Vec<(Fail, bool)>| {
+            node.lock().unwrap().submit_fails = fails;
+            let nonce = blocks.next().unwrap();
+            let mut slept = vec![];
+            let r = submit(
+                &mut Shared(&node),
+                &s,
+                b"1",
+                b"00000000",
+                1_700_000_000,
+                nonce,
+                0x2000_0000,
+                &mut |ms| slept.push(ms),
+            );
+            (r, slept)
+        };
+        // no connection twice, then taken
+        let (r, slept) = send(vec![(Fail::Connect, false), (Fail::Read, false)]);
+        assert!(matches!(r, Ok(Submitted::Accepted { .. })), "{r:?}");
+        assert_eq!(slept, [500, 1000]);
+        // the node took it but the answer broke off: "duplicate" next time
+        let (r, slept) = send(vec![(Fail::Read, true)]);
+        assert!(matches!(r, Ok(Submitted::Accepted { .. })), "{r:?}");
+        assert_eq!(slept, [500]);
+        // the work queue full, then taken
+        let (r, _) = send(vec![(Fail::Http(503), false)]);
+        assert!(matches!(r, Ok(Submitted::Accepted { .. })), "{r:?}");
+        // a node that stays away: four attempts, then the failure
+        let (r, slept) = send(vec![(Fail::Connect, false); 4]);
+        assert_eq!(r, Err(Fail::Connect));
+        assert_eq!(slept, [500, 1000, 2000]);
+        // an answer of the node is not sent again
+        let (r, slept) = send(vec![(Fail::Http(401), false)]);
+        assert_eq!(r, Err(Fail::Http(401)));
+        assert!(slept.is_empty());
+    }
+
+    #[test]
     fn a_share_becomes_a_block_and_old_jobs_are_known() {
         let node = Mutex::new(Node {
             tip: 7,
@@ -1251,6 +1381,7 @@ mod tests {
             fail: None,
             mining_info: false,
             waits: None,
+            submit_fails: vec![],
         });
         let s = session();
         let mut f = Fake {
@@ -1284,16 +1415,26 @@ mod tests {
             1_700_000_000,
             nonce,
             0x2000_0000,
+            &mut |_| {},
         );
         assert!(matches!(r, Ok(Submitted::Accepted { .. })), "{r:?}");
         assert_eq!(node.lock().unwrap().submitted.len(), 1);
         // an unknown job, a wrong extranonce2 length
         assert_eq!(
-            submit(&mut Shared(&node), &s, b"9", b"00000000", 0, 0, 0),
+            submit(
+                &mut Shared(&node),
+                &s,
+                b"9",
+                b"00000000",
+                0,
+                0,
+                0,
+                &mut |_| {}
+            ),
             Ok(Submitted::Unknown)
         );
         assert_eq!(
-            submit(&mut Shared(&node), &s, b"1", b"00", 0, 0, 0),
+            submit(&mut Shared(&node), &s, b"1", b"00", 0, 0, 0, &mut |_| {}),
             Ok(Submitted::Unknown)
         );
     }
@@ -1307,6 +1448,7 @@ mod tests {
             fail: Some(Fail::Http(401)),
             mining_info: false,
             waits: None,
+            submit_fails: vec![],
         });
         let mut f = Fake {
             node: &node,

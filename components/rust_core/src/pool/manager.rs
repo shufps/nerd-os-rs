@@ -544,6 +544,7 @@ impl Task {
                     ntime,
                     nonce,
                     version_rolled,
+                    &mut delay_ms,
                 ) {
                     Ok(Submitted::NoBlock) => {}
                     Ok(Submitted::Accepted {

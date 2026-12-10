@@ -49,8 +49,12 @@ what a test would need. When an entry has been tested, delete it.
   same temperatures and fans, no rejects; two pause/resume cycles and the
   frequency ramp (lower and back).
 
-  The NerdQAxe++ rev7 (its own TPS546 path and detection) was tested
-  successfully by a user (reported 2026-12-10).
+  The NerdQAxe++ rev7 (its own TPS546 path and detection) was tested by a
+  user (reported 2026-12-10): installed with the web flasher, first setup
+  over the access point as usual, 1 hour stable at 780 MHz / 1230 mV with
+  ~6.4 TH/s at 95.4 W (15.1 J/TH); other and overclock settings, pause and
+  resume, shutdown and restart worked. Mined against a local node; SV2 not
+  tried.
 
 ## Network (`src/drivers/w5500.rs`, `src/net/network.rs`, PRs N1/N2)
 
@@ -119,7 +123,7 @@ Pool connections (2026-11-28, Q1373 in dual pool mode with ckpool SV1 and blitzp
 Resume after a latched regulator fault, on the NerdAxe Gaia: 970 mV / 440 MHz tripped the TPS546 over-current protection after ~90 s (`boardError` 4, core voltage 0). The settings were set back to 940 mV / 300 MHz without a restart, then pause and resume: the fault and the board error were cleared, the chip was found, mining went on at 940 mV / 300 MHz (~2.0 TH/s, no rejects, no restart).
 
 Still to test:
-- the NerdQAxe+ (BM1368 chain) and the rev7 path;
+- the NerdQAxe+ (BM1368 chain);
 - pause on a CAN master with active slaves.
 
 ## Frequency ramp in its own task

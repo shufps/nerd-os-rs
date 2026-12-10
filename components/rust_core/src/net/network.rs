@@ -227,6 +227,10 @@ mod sys {
             raw::esp_wifi_set_config(IF_AP, &mut c)
         }
     }
+    extern "C" {
+        /// wifi_sta.c: the 802.11k/v bit-fields, which bindgen misplaces
+        fn wifi_sta_enable_rm_btm(c: *mut raw::wifi_config_t);
+    }
     /// The station: all channels, the strongest AP, PMF capable, 802.11k/v,
     /// open networks only without a password.
     pub fn set_sta_config(ssid: &[u8], pass: &[u8]) -> EspErr {
@@ -239,8 +243,6 @@ mod sys {
             sta.sort_method = raw::wifi_sort_method_t_WIFI_CONNECT_AP_BY_SIGNAL;
             sta.pmf_cfg.capable = true;
             sta.pmf_cfg.required = false;
-            sta.set_rm_enabled(1);
-            sta.set_btm_enabled(1);
             // NUL-terminated within the fields
             let n = ssid.len().min(sta.ssid.len() - 1);
             sta.ssid[..n].copy_from_slice(&ssid[..n]);
@@ -251,6 +253,7 @@ mod sys {
             } else {
                 raw::wifi_auth_mode_t_WIFI_AUTH_WPA2_PSK
             };
+            wifi_sta_enable_rm_btm(&mut c);
             raw::esp_wifi_set_config(IF_STA, &mut c)
         }
     }

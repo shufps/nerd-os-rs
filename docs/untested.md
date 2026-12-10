@@ -18,7 +18,6 @@ what a test would need. When an entry has been tested, delete it.
   - NerdEKO: only single units exist.
   - NerdOCTAXE-γ with the TMP451 muxes (chip temperatures per ASIC); this
     variant is not in the field.
-  - NerdQAxe++ rev7: its own TPS546 path and detection (see below).
 
   Each needs a flash and a comparison with the previous firmware (log of
   the init sequence, `/api/system/info`).
@@ -50,11 +49,8 @@ what a test would need. When an entry has been tested, delete it.
   same temperatures and fans, no rejects; two pause/resume cycles and the
   frequency ramp (lower and back).
 
-## Power / boards
-
-- **rev7 TPS546 path** (also its detection). Only the NerdAxe path ran on
-  hardware (Gamma, Gaia). The rev7 path is covered by differential tests
-  only. Needs a NerdQAxe++ rev7 (none available).
+  The NerdQAxe++ rev7 (its own TPS546 path and detection) was tested
+  successfully by a user (reported 2026-12-10).
 
 ## Network (`src/drivers/w5500.rs`, `src/net/network.rs`, PRs N1/N2)
 

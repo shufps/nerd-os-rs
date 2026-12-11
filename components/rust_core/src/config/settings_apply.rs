@@ -126,6 +126,7 @@ pub fn apply(w: &Write, applied: &mut Applied, pid_use_max: bool, s: &mut impl S
         DiscordHardwareFault => s.set_u16(b"alrt_disc_hw_en", b),
         ShowBlockFound => s.set_u16(b"block_found_en", b),
         HeartbeatHours => s.set_u16(b"alrt_hb_intv", u16v),
+        GbtEmptyBlocks => s.set_u16(b"gbt_empty", b),
         // CAN node commands go to the node, not the config
         CanFrequency | CanVoltage | CanFan | CanDisplay => {}
         // coinbase verification: remember whether it changed, to re-run it

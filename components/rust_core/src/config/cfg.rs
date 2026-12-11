@@ -143,6 +143,10 @@ pub fn screen_off_secs() -> u32 {
 pub fn auto_screen_off() -> bool {
     flag(b"autoscreenoff", k::AUTO_SCREEN_OFF_VALUE)
 }
+/// GBT: only empty blocks (the templates without their transactions)
+pub fn gbt_empty_blocks() -> bool {
+    flag(b"gbt_empty", 0)
+}
 pub fn show_block_found() -> bool {
     flag(b"block_found_en", k::SHOW_BLOCK_FOUND_ENABLE_VALUE)
 }

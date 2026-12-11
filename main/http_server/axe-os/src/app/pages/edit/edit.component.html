@@ -578,6 +578,12 @@
                             </small>
                         </div>
                     </div>
+                    <div class="form-row">
+                        <div class="form-control-wrapper">
+                            <nb-checkbox formControlName="gbtEmptyBlocks">Solo mining (GBT): only empty blocks</nb-checkbox><br />
+                            <small>The templates of the node are mined without their transactions: the block reward is the subsidy only, without the fees. From the next block on.</small>
+                        </div>
+                    </div>
                 </ng-container>
                 <ng-container *ngIf="supportLevel >= 1">
                     <div class="form-row">

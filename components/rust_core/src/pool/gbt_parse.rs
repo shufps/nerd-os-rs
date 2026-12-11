@@ -51,6 +51,7 @@ enum Field {
     Commitment,
     Txid,
     Data,
+    Fee,
     ErrorMessage,
     /// `result` itself, or `error` when not an object (null = no error)
     ResultSlot,
@@ -101,6 +102,9 @@ pub struct Parser {
     have: u8,
     tx: Tx,
     tx_have: u8,
+    /// only the fees of the transactions are read (`without_transactions()`)
+    without_txs: bool,
+    fees: u64,
 }
 
 const HAVE_VERSION: u8 = 1;
@@ -157,6 +161,17 @@ impl Parser {
             have: 0,
             tx: Tx::default(),
             tx_have: 0,
+            without_txs: false,
+            fees: 0,
+        }
+    }
+
+    /// A reader for an empty block: the transactions are skipped, and their
+    /// fees are taken off `coinbasevalue`, which leaves the subsidy.
+    pub fn without_transactions() -> Self {
+        Self {
+            without_txs: true,
+            ..Self::new()
         }
     }
 
@@ -177,8 +192,9 @@ impl Parser {
             (Place::Result, b"coinbasevalue") => Field::CoinbaseValue,
             (Place::Result, b"default_witness_commitment") => Field::Commitment,
             (Place::Result, b"transactions") => Field::TxsSlot,
-            (Place::Tx, b"txid") => Field::Txid,
-            (Place::Tx, b"data") => Field::Data,
+            (Place::Tx, b"txid") if !self.without_txs => Field::Txid,
+            (Place::Tx, b"data") if !self.without_txs => Field::Data,
+            (Place::Tx, b"fee") if self.without_txs => Field::Fee,
             (Place::ErrorObj, b"message") => Field::ErrorMessage,
             _ => Field::None,
         }
@@ -222,7 +238,11 @@ impl Parser {
         if f.object != object {
             return Err(Error::Syntax("mismatched bracket"));
         }
-        if f.place == Place::Tx {
+        if f.place == Place::Tx && self.without_txs {
+            if self.tx_have != 4 {
+                return Err(Error::Field("fee"));
+            }
+        } else if f.place == Place::Tx {
             if self.tx_have != 3 {
                 return Err(Error::Field("transaction"));
             }
@@ -305,6 +325,13 @@ impl Parser {
             Field::CoinbaseValue => {
                 self.tpl.coinbase_value = n().ok_or(Error::Field("coinbasevalue"))?;
                 self.have |= HAVE_VALUE;
+            }
+            // (BIP 22: a fee may be missing or negative if unknown; then
+            // the subsidy is not known either)
+            Field::Fee => {
+                let fee = n().ok_or(Error::Field("fee"))?;
+                self.fees = self.fees.checked_add(fee).ok_or(Error::Field("fee"))?;
+                self.tx_have |= 4;
             }
             // `error` as a literal: only `null` is no error
             Field::ErrorSlot if s != b"null" => self.error = true,
@@ -499,6 +526,14 @@ impl Parser {
         if self.have != HAVE_ALL {
             return Err(Error::Field("template"));
         }
+        if self.without_txs {
+            self.tpl.coinbase_value = self
+                .tpl
+                .coinbase_value
+                .checked_sub(self.fees)
+                .ok_or(Error::Field("coinbasevalue"))?;
+            self.tpl.witness_commitment = None;
+        }
         Ok(self.tpl)
     }
 }
@@ -555,5 +590,38 @@ mod tests {
             parse_in(no_height.as_bytes(), 9),
             Err(Error::Field("template"))
         );
+    }
+
+    #[test]
+    fn without_transactions_the_subsidy_is_left() {
+        let parse = |text: &str, chunk: usize| {
+            let mut p = Parser::without_transactions();
+            for c in text.as_bytes().chunks(chunk) {
+                p.feed(c)?;
+            }
+            p.finish()
+        };
+        let answer = ANSWER.replace("\"fee\":-5", "\"fee\":1302");
+        let full = parse_in(answer.as_bytes(), 64).unwrap();
+        for chunk in [1, 7, 64, answer.len()] {
+            let t = parse(&answer, chunk).unwrap();
+            assert!(t.transactions.is_empty());
+            assert_eq!(t.witness_commitment, None);
+            assert_eq!(t.coinbase_value, 5_000_000_000, "chunk {chunk}");
+            let rest = Template {
+                coinbase_value: full.coinbase_value,
+                witness_commitment: full.witness_commitment.clone(),
+                transactions: full.transactions.clone(),
+                ..t
+            };
+            assert_eq!(rest, full);
+        }
+        // an unknown fee: the subsidy is not known
+        assert_eq!(parse(ANSWER, 64), Err(Error::Field("fee")));
+        let no_fee = answer.replace("\"fee\":1302,", "");
+        assert_eq!(parse(&no_fee, 64), Err(Error::Field("fee")));
+        // fees above the coinbase value
+        let too_much = answer.replace("\"fee\":1302", "\"fee\":5000001303");
+        assert_eq!(parse(&too_much, 64), Err(Error::Field("coinbasevalue")));
     }
 }

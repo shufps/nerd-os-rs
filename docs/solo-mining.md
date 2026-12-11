@@ -197,6 +197,12 @@ memory, and the miner never sits in the middle of a 12-second download when
 the next block arrives. The price is that transactions arriving after a
 block wait for the next one.
 
+**Only empty blocks** (a debug option, in the Pro mode of the settings: a
+double click on the Danger Zone button): the miner reads the templates
+without their transactions and mines only the coinbase. Their fees are
+taken off `coinbasevalue`, which leaves the subsidy; if the node does not
+know a fee, the template is refused. It applies from the next block on.
+
 ### Making sure the coinbase is right
 
 A bug in the coinbase could send your block reward somewhere else. So every

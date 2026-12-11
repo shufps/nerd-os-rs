@@ -259,6 +259,7 @@ export class EditComponent implements OnInit {
           frequency: [info.frequency, [Validators.required]],
           jobInterval: [info.jobInterval, [Validators.required]],
           stratumDifficulty: [info.stratumDifficulty, [Validators.required, Validators.min(1)]],
+          gbtEmptyBlocks: [!!info.gbtEmptyBlocks],
 
           stratumProtocol: [info.pools[0].protocol ?? 0, [Validators.required]],   // 0 = V1, 1 = V2
           fallbackStratumProtocol: [info.pools[1].protocol ?? 0],
@@ -493,6 +494,7 @@ export class EditComponent implements OnInit {
       vrFrequency: f.vrFrequency,
       jobInterval: f.jobInterval,
       stratumDifficulty: f.stratumDifficulty,
+      gbtEmptyBlocks: !!f.gbtEmptyBlocks,
       // Stratum
       poolMode: f.poolMode,
       poolBalance: f.poolBalance,

@@ -213,9 +213,14 @@ pub fn wait_for_new_block(
         .ok_or(Fail::Answer(gbt_parse::Error::Field("hash")))
 }
 
-/// A new template, read as it arrives.
-pub fn template(rpc: &mut impl Rpc) -> Result<Template, Fail> {
-    let mut p = Parser::new();
+/// A new template, read as it arrives; `empty`: without its transactions,
+/// for an empty block.
+pub fn template(rpc: &mut impl Rpc, empty: bool) -> Result<Template, Fail> {
+    let mut p = if empty {
+        Parser::without_transactions()
+    } else {
+        Parser::new()
+    };
     rpc.post(
         &[Part::Raw(
             br#"{"jsonrpc":"1.0","id":1,"method":"getblocktemplate","params":[{"rules":["segwit"]}]}"#,
@@ -376,6 +381,8 @@ pub trait Hooks {
     fn node_answered(&mut self);
     fn now_ms(&mut self) -> u64;
     fn sleep_ms(&mut self, ms: u32);
+    /// only empty blocks (the transactions of the templates are left out)
+    fn empty_blocks(&mut self) -> bool;
     /// A new job for the pipeline; `clean`: on a new block.
     fn job(&mut self, work: &Work, job_id: u32, clean: bool, pool_difficulty: u32);
 }
@@ -519,7 +526,8 @@ pub fn run(
             let started = hooks.now_ms();
             // counted until it is a work (or dropped)
             let _reading = Reading::new();
-            let t = match template(rpc) {
+            let empty = hooks.empty_blocks();
+            let t = match template(rpc, empty) {
                 Ok(t) => t,
                 Err(e) => return Some(e),
             };
@@ -540,10 +548,11 @@ pub fn run(
             log!(
                 Info,
                 tag,
-                "GBT: template for height {} with {} transactions in {} ms, job {id}{}",
+                "GBT: template for height {} with {} transactions in {} ms, job {id}{}{}",
                 work.template.height,
                 work.template.transactions.len(),
                 hooks.now_ms().saturating_sub(started),
+                if empty { " (empty blocks only)" } else { "" },
                 if clean { " (new block)" } else { "" }
             );
         }
@@ -946,11 +955,21 @@ mod tests {
         /// the next submitblocks fail like this; with `true` the node took
         /// the block before the answer broke off
         submit_fails: Vec<(Fail, bool)>,
+        /// the templates have a transaction (fee 2302 sat)
+        with_tx: bool,
     }
 
-    fn template_json(tip: u8) -> String {
+    fn template_json(tip: u8, with_tx: bool) -> String {
+        let (txs, value) = if with_tx {
+            (
+                r#"{"data":"01000000","txid":"1111111111111111111111111111111111111111111111111111111111111111","fee":2302}"#,
+                5_000_002_302u64,
+            )
+        } else {
+            ("", 5_000_000_000)
+        };
         format!(
-            r#"{{"result":{{"version":536870912,"previousblockhash":"{:064x}","transactions":[],"coinbasevalue":5000000000,"curtime":1700000000,"bits":"207fffff","height":{},"default_witness_commitment":"6a24aa21a9ede2f61c3f71d1defd3fa999dfa36953755c690689799962b48bebd836974e8cf9"}},"error":null,"id":1}}"#,
+            r#"{{"result":{{"version":536870912,"previousblockhash":"{:064x}","transactions":[{txs}],"coinbasevalue":{value},"curtime":1700000000,"bits":"207fffff","height":{},"default_witness_commitment":"6a24aa21a9ede2f61c3f71d1defd3fa999dfa36953755c690689799962b48bebd836974e8cf9"}},"error":null,"id":1}}"#,
             tip,
             tip as u32 + 1
         )
@@ -976,7 +995,7 @@ mod tests {
                 format!(r#"{{"result":"{:064x}","error":null,"id":1}}"#, self.tip)
             } else if body.contains("getblocktemplate") {
                 self.templates_sent += 1;
-                template_json(self.tip)
+                template_json(self.tip, self.with_tx)
             } else if body.contains("submitblock") {
                 let hex = body.split("[\"").nth(1).unwrap().split('"').next().unwrap();
                 let known = self.submitted.iter().any(|b| b == hex.as_bytes());
@@ -1034,6 +1053,7 @@ mod tests {
         hold_at: Option<u32>,
         /// node answers seen
         answers: u32,
+        empty_blocks: bool,
     }
 
     impl Hooks for Fake<'_> {
@@ -1050,6 +1070,9 @@ mod tests {
         }
         fn now_ms(&mut self) -> u64 {
             self.now
+        }
+        fn empty_blocks(&mut self) -> bool {
+            self.empty_blocks
         }
         fn sleep_ms(&mut self, ms: u32) {
             self.now += ms as u64;
@@ -1095,6 +1118,7 @@ mod tests {
             mining_info: false,
             waits: None,
             submit_fails: vec![],
+            with_tx: false,
         });
         let mut f = Fake {
             node: &node,
@@ -1105,6 +1129,7 @@ mod tests {
             contents: vec![],
             hold_at: None,
             answers: 0,
+            empty_blocks: false,
         };
         let s = session();
         assert_eq!(run(&mut Shared(&node), &mut f, &s, c"t"), None);
@@ -1124,6 +1149,7 @@ mod tests {
             mining_info: true,
             waits: Some((0, 4)),
             submit_fails: vec![],
+            with_tx: false,
         });
         let mut f = Fake {
             node: &node,
@@ -1134,6 +1160,7 @@ mod tests {
             contents: vec![],
             hold_at: None,
             answers: 0,
+            empty_blocks: false,
         };
         let s = session();
         assert_eq!(run(&mut Shared(&node), &mut f, &s, c"t"), None);
@@ -1155,6 +1182,7 @@ mod tests {
             mining_info: false,
             waits: None,
             submit_fails: vec![],
+            with_tx: false,
         });
         let polls = (STALE_MS / POLL_MS as u64) as u32 + 10;
         let mut f = Fake {
@@ -1166,6 +1194,7 @@ mod tests {
             contents: vec![],
             hold_at: None,
             answers: 0,
+            empty_blocks: false,
         };
         let s = session();
         assert_eq!(run(&mut Shared(&node), &mut f, &s, c"t"), Some(Fail::Stale));
@@ -1183,6 +1212,7 @@ mod tests {
             contents: vec![],
             hold_at: None,
             answers: 0,
+            empty_blocks: false,
         };
         assert_eq!(
             run(&mut Shared(&node), &mut again, &s, c"t"),
@@ -1202,6 +1232,7 @@ mod tests {
             contents: vec![],
             hold_at: None,
             answers: 0,
+            empty_blocks: false,
         };
         assert_eq!(run(&mut Shared(&node), &mut back, &s, c"t"), None);
         assert_eq!(back.jobs.len(), 1);
@@ -1215,6 +1246,7 @@ mod tests {
             contents: vec![],
             hold_at: None,
             answers: 0,
+            empty_blocks: false,
         };
         assert_eq!(run(&mut Shared(&node), &mut f, &session(), c"t"), None);
     }
@@ -1229,6 +1261,7 @@ mod tests {
             mining_info: true,
             waits: None,
             submit_fails: vec![],
+            with_tx: false,
         });
         let mut f = Fake {
             node: &node,
@@ -1239,6 +1272,7 @@ mod tests {
             contents: vec![],
             hold_at: None,
             answers: 0,
+            empty_blocks: false,
         };
         let s = session();
         assert_eq!(run(&mut Shared(&node), &mut f, &s, c"t"), None);
@@ -1281,6 +1315,40 @@ mod tests {
     }
 
     #[test]
+    fn only_empty_blocks_leaves_out_the_transactions_and_their_fees() {
+        for empty in [false, true] {
+            let node = Mutex::new(Node {
+                tip: 7,
+                submitted: vec![],
+                templates_sent: 0,
+                fail: None,
+                mining_info: false,
+                waits: None,
+                submit_fails: vec![],
+                with_tx: true,
+            });
+            let mut f = Fake {
+                node: &node,
+                now: 0,
+                polls: 2,
+                new_block_at: None,
+                jobs: vec![],
+                contents: vec![],
+                hold_at: None,
+                answers: 0,
+                empty_blocks: empty,
+            };
+            assert_eq!(run(&mut Shared(&node), &mut f, &session(), c"t"), None);
+            let want = if empty {
+                (5_000_000_000, 0)
+            } else {
+                (5_000_002_302, 1)
+            };
+            assert_eq!(f.contents, [want], "empty {empty}");
+        }
+    }
+
+    #[test]
     fn on_hold_the_templates_are_dropped() {
         let node = Mutex::new(Node {
             tip: 7,
@@ -1290,6 +1358,7 @@ mod tests {
             mining_info: false,
             waits: None,
             submit_fails: vec![],
+            with_tx: false,
         });
         let mut f = Fake {
             node: &node,
@@ -1300,6 +1369,7 @@ mod tests {
             contents: vec![],
             hold_at: Some(5),
             answers: 0,
+            empty_blocks: false,
         };
         let s = session();
         assert_eq!(run(&mut Shared(&node), &mut f, &s, c"t"), None);
@@ -1319,6 +1389,7 @@ mod tests {
             mining_info: false,
             waits: None,
             submit_fails: vec![],
+            with_tx: false,
         });
         let s = session();
         let mut f = Fake {
@@ -1330,6 +1401,7 @@ mod tests {
             contents: vec![],
             hold_at: None,
             answers: 0,
+            empty_blocks: false,
         };
         run(&mut Shared(&node), &mut f, &s, c"t");
         let work = s.lock().unwrap().works[0].1.clone();
@@ -1387,6 +1459,7 @@ mod tests {
             mining_info: false,
             waits: None,
             submit_fails: vec![],
+            with_tx: false,
         });
         let s = session();
         let mut f = Fake {
@@ -1398,6 +1471,7 @@ mod tests {
             contents: vec![],
             hold_at: None,
             answers: 0,
+            empty_blocks: false,
         };
         run(&mut Shared(&node), &mut f, &s, c"t");
         // find a nonce for job 1 as the chips would (regtest target)
@@ -1454,6 +1528,7 @@ mod tests {
             mining_info: false,
             waits: None,
             submit_fails: vec![],
+            with_tx: false,
         });
         let mut f = Fake {
             node: &node,
@@ -1464,6 +1539,7 @@ mod tests {
             contents: vec![],
             hold_at: None,
             answers: 0,
+            empty_blocks: false,
         };
         assert_eq!(
             run(&mut Shared(&node), &mut f, &session(), c"t"),

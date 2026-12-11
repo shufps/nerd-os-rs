@@ -869,6 +869,9 @@ impl gbt_client::Hooks for GbtLoop<'_> {
     fn now_ms(&mut self) -> u64 {
         now_us() / 1000
     }
+    fn empty_blocks(&mut self) -> bool {
+        crate::config::cfg::gbt_empty_blocks()
+    }
     fn sleep_ms(&mut self, ms: u32) {
         delay_ms(ms)
     }

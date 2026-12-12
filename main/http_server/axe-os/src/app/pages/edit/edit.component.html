@@ -49,8 +49,10 @@
                 </div>
             </nb-card-header>
             <nb-card-body>
-                <h6 class="profile-section">{{ 'SETTINGS.ASIC_SETTINGS' | translate }}</h6>
-                <div class="d-flex justify-content-end"><app-advanced-toggle (advancedToggled)="setDevToolsOpen($event)"></app-advanced-toggle></div>
+                <div class="d-flex align-items-center justify-content-between profile-section">
+                    <h6 class="m-0">{{ 'SETTINGS.ASIC_SETTINGS' | translate }}</h6>
+                    <app-advanced-toggle (advancedToggled)="setDevToolsOpen($event)"></app-advanced-toggle>
+                </div>
                 <ng-container *ngIf="supportLevel === 0">
                     <div class="form-row">
                         <label for="frequency" class="form-label">{{ 'SETTINGS.FREQUENCY' | translate }}:</label>
@@ -579,9 +581,13 @@
                         </div>
                     </div>
                     <div class="form-row">
+                        <label for="gbtEmptyBlocks" class="form-label">Solo Blocks (GBT):</label>
                         <div class="form-control-wrapper">
-                            <nb-checkbox formControlName="gbtEmptyBlocks">Solo mining (GBT): only empty blocks</nb-checkbox><br />
-                            <small>The templates of the node are mined without their transactions: the block reward is the subsidy only, without the fees. From the next block on.</small>
+                            <nb-select id="gbtEmptyBlocks" formControlName="gbtEmptyBlocks">
+                                <nb-option [value]="false">Full blocks</nb-option>
+                                <nb-option [value]="true">Empty blocks only</nb-option>
+                            </nb-select>
+                            <small>Empty blocks: the templates of the node are mined without their transactions; the block reward is the subsidy only, without the fees. From the next block on.</small>
                         </div>
                     </div>
                 </ng-container>

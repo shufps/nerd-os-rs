@@ -33,6 +33,8 @@ enum Place {
     Txs,
     /// an element of `result.transactions`
     Tx,
+    /// its `depends` (an array)
+    Depends,
     /// `error` (an object)
     ErrorObj,
     /// anything else
@@ -51,7 +53,11 @@ enum Field {
     Commitment,
     Txid,
     Data,
+    Hash,
     Fee,
+    DependsSlot,
+    /// an element of `depends`
+    Depend,
     ErrorMessage,
     /// `result` itself, or `error` when not an object (null = no error)
     ResultSlot,
@@ -102,9 +108,21 @@ pub struct Parser {
     have: u8,
     tx: Tx,
     tx_have: u8,
-    /// only the fees of the transactions are read (`without_transactions()`)
-    without_txs: bool,
+    /// at most this many bytes of transactions (`with_limit()`); None:
+    /// all, as the template has them
+    limit: Option<usize>,
+    /// the fees of all transactions, and of those kept
     fees: u64,
+    kept_fees: u64,
+    kept_bytes: usize,
+    /// per transaction of the template: kept
+    kept: Vec<bool>,
+    /// the wtxids of those kept (internal order)
+    wtxids: Vec<[u8; 32]>,
+    tx_fee: u64,
+    tx_wtxid: [u8; 32],
+    /// 1-based indexes of the transactions it depends on
+    tx_depends: Vec<u32>,
 }
 
 const HAVE_VERSION: u8 = 1;
@@ -161,16 +179,26 @@ impl Parser {
             have: 0,
             tx: Tx::default(),
             tx_have: 0,
-            without_txs: false,
+            limit: None,
             fees: 0,
+            kept_fees: 0,
+            kept_bytes: 0,
+            kept: Vec::new(),
+            wtxids: Vec::new(),
+            tx_fee: 0,
+            tx_wtxid: [0; 32],
+            tx_depends: Vec::new(),
         }
     }
 
-    /// A reader for an empty block: the transactions are skipped, and their
-    /// fees are taken off `coinbasevalue`, which leaves the subsidy.
-    pub fn without_transactions() -> Self {
+    /// A reader for a smaller block: the template's transactions in its
+    /// order (the most valuable first), each one that fits into `max_bytes`
+    /// with all it depends on; 0: an empty block. `coinbasevalue` becomes
+    /// the subsidy (it minus all fees) plus the fees of those kept, the
+    /// witness commitment one of them.
+    pub fn with_limit(max_bytes: usize) -> Self {
         Self {
-            without_txs: true,
+            limit: Some(max_bytes),
             ..Self::new()
         }
     }
@@ -192,9 +220,11 @@ impl Parser {
             (Place::Result, b"coinbasevalue") => Field::CoinbaseValue,
             (Place::Result, b"default_witness_commitment") => Field::Commitment,
             (Place::Result, b"transactions") => Field::TxsSlot,
-            (Place::Tx, b"txid") if !self.without_txs => Field::Txid,
-            (Place::Tx, b"data") if !self.without_txs => Field::Data,
-            (Place::Tx, b"fee") if self.without_txs => Field::Fee,
+            (Place::Tx, b"txid") if self.limit != Some(0) => Field::Txid,
+            (Place::Tx, b"data") if self.limit != Some(0) => Field::Data,
+            (Place::Tx, b"hash") if self.limited() => Field::Hash,
+            (Place::Tx, b"fee") if self.limit.is_some() => Field::Fee,
+            (Place::Tx, b"depends") if self.limited() => Field::DependsSlot,
             (Place::ErrorObj, b"message") => Field::ErrorMessage,
             _ => Field::None,
         }
@@ -206,6 +236,7 @@ impl Parser {
             (Field::ResultSlot, true, _) => Place::Result,
             (Field::ErrorSlot, true, _) => Place::ErrorObj,
             (Field::TxsSlot, false, _) => Place::Txs,
+            (Field::DependsSlot, false, _) => Place::Depends,
             // the elements of `transactions`
             (_, true, Place::Txs) => Place::Tx,
             _ => Place::Other,
@@ -227,8 +258,12 @@ impl Parser {
         if place == Place::Tx {
             self.tx = Tx::default();
             self.tx_have = 0;
+            self.tx_depends.clear();
         }
         self.stack.push(Frame { place, object });
+        if place == Place::Depends {
+            self.field = Field::Depend;
+        }
         self.state = if object { State::Key } else { State::Value };
         Ok(())
     }
@@ -238,23 +273,63 @@ impl Parser {
         if f.object != object {
             return Err(Error::Syntax("mismatched bracket"));
         }
-        if f.place == Place::Tx && self.without_txs {
-            if self.tx_have != 4 {
-                return Err(Error::Field("fee"));
-            }
-        } else if f.place == Place::Tx {
-            if self.tx_have != 3 {
-                return Err(Error::Field("transaction"));
-            }
-            // the hex was decoded into a growing buffer: give back the rest
-            self.tx.data.shrink_to_fit();
-            self.tpl.transactions.push(core::mem::take(&mut self.tx));
+        if f.place == Place::Tx {
+            self.transaction()?;
         }
         self.state = if self.stack.is_empty() {
             State::Done
         } else {
             State::After
         };
+        Ok(())
+    }
+
+    /// Whether a limit above 0 applies (transactions are picked).
+    fn limited(&self) -> bool {
+        self.limit.is_some_and(|l| l > 0)
+    }
+
+    /// The end of a transaction: kept or not.
+    fn transaction(&mut self) -> Result<(), Error> {
+        let Some(limit) = self.limit else {
+            if self.tx_have != 3 {
+                return Err(Error::Field("transaction"));
+            }
+            // the hex was decoded into a growing buffer: give back the rest
+            self.tx.data.shrink_to_fit();
+            self.tpl.transactions.push(core::mem::take(&mut self.tx));
+            return Ok(());
+        };
+        // (BIP 22: a fee may be missing or negative if unknown; then the
+        // subsidy is not known either)
+        if self.tx_have & 4 == 0 {
+            return Err(Error::Field("fee"));
+        }
+        self.fees = self
+            .fees
+            .checked_add(self.tx_fee)
+            .ok_or(Error::Field("fee"))?;
+        if limit == 0 {
+            return Ok(());
+        }
+        if self.tx_have != 15 {
+            return Err(Error::Field("transaction"));
+        }
+        let tx = core::mem::take(&mut self.tx);
+        let fits = self.kept_bytes + tx.data.len() <= limit
+            && self
+                .tx_depends
+                .iter()
+                .all(|&d| d >= 1 && self.kept.get(d as usize - 1) == Some(&true));
+        self.kept.push(fits);
+        if fits {
+            self.kept_bytes += tx.data.len();
+            self.kept_fees += self.tx_fee;
+            self.wtxids.push(self.tx_wtxid);
+            let mut tx = tx;
+            tx.data.shrink_to_fit();
+            self.tpl.transactions.push(tx);
+        }
         Ok(())
     }
 
@@ -280,6 +355,10 @@ impl Parser {
             Field::Txid => {
                 self.tx.txid = hash_internal(&s).ok_or(Error::Field("txid"))?;
                 self.tx_have |= 1;
+            }
+            Field::Hash => {
+                self.tx_wtxid = hash_internal(&s).ok_or(Error::Field("hash"))?;
+                self.tx_have |= 8;
             }
             Field::Data => {
                 if self.nibble.take().is_some() {
@@ -326,12 +405,13 @@ impl Parser {
                 self.tpl.coinbase_value = n().ok_or(Error::Field("coinbasevalue"))?;
                 self.have |= HAVE_VALUE;
             }
-            // (BIP 22: a fee may be missing or negative if unknown; then
-            // the subsidy is not known either)
             Field::Fee => {
-                let fee = n().ok_or(Error::Field("fee"))?;
-                self.fees = self.fees.checked_add(fee).ok_or(Error::Field("fee"))?;
+                self.tx_fee = n().ok_or(Error::Field("fee"))?;
                 self.tx_have |= 4;
+            }
+            Field::Depend => {
+                let d = n().and_then(|d| u32::try_from(d).ok());
+                self.tx_depends.push(d.ok_or(Error::Field("depends"))?);
             }
             // `error` as a literal: only `null` is no error
             Field::ErrorSlot if s != b"null" => self.error = true,
@@ -471,7 +551,11 @@ impl Parser {
             State::After => match c {
                 b',' => {
                     let object = self.stack.last().is_some_and(|f| f.object);
-                    self.field = Field::None;
+                    self.field = if self.place() == Place::Depends {
+                        Field::Depend
+                    } else {
+                        Field::None
+                    };
                     self.state = if object { State::Key } else { State::Value };
                     Ok(())
                 }
@@ -526,13 +610,16 @@ impl Parser {
         if self.have != HAVE_ALL {
             return Err(Error::Field("template"));
         }
-        if self.without_txs {
-            self.tpl.coinbase_value = self
-                .tpl
-                .coinbase_value
-                .checked_sub(self.fees)
+        if self.limit.is_some() {
+            let subsidy = self.tpl.coinbase_value.checked_sub(self.fees);
+            self.tpl.coinbase_value = subsidy
+                .and_then(|s| s.checked_add(self.kept_fees))
                 .ok_or(Error::Field("coinbasevalue"))?;
-            self.tpl.witness_commitment = None;
+            self.tpl.witness_commitment = if self.tpl.transactions.is_empty() {
+                None
+            } else {
+                Some(super::gbt::witness_commitment(&self.wtxids))
+            };
         }
         Ok(self.tpl)
     }
@@ -595,7 +682,7 @@ mod tests {
     #[test]
     fn without_transactions_the_subsidy_is_left() {
         let parse = |text: &str, chunk: usize| {
-            let mut p = Parser::without_transactions();
+            let mut p = Parser::with_limit(0);
             for c in text.as_bytes().chunks(chunk) {
                 p.feed(c)?;
             }
@@ -623,5 +710,79 @@ mod tests {
         // fees above the coinbase value
         let too_much = answer.replace("\"fee\":1302", "\"fee\":5000001303");
         assert_eq!(parse(&too_much, 64), Err(Error::Field("coinbasevalue")));
+    }
+
+    /// Three transactions of 12, 10 and 3 bytes (fees 100, 50, 7); the
+    /// second depends on the first.
+    fn three_txs() -> String {
+        let tx = |n: u8, len: usize, fee: u64, depends: &str| {
+            format!(
+                r#"{{"data":"{}","txid":"{}","hash":"{}","depends":[{depends}],"fee":{fee},"sigops":1,"weight":40}}"#,
+                format!("{n:02x}").repeat(len),
+                format!("{n:02x}").repeat(32),
+                format!("{:02x}", n + 0x10).repeat(32),
+            )
+        };
+        format!(
+            r#"{{"result":{{"version":536870912,"previousblockhash":"{}","transactions":[{},{},{}],"coinbasevalue":5000000157,"curtime":1733150000,"bits":"207fffff","height":137,"default_witness_commitment":"6a24aa21a9ed{}"}},"error":null,"id":1}}"#,
+            "00".repeat(32),
+            tx(1, 12, 100, ""),
+            tx(2, 10, 50, "1"),
+            tx(3, 3, 7, ""),
+            "00".repeat(32)
+        )
+    }
+
+    #[test]
+    fn with_a_limit_the_transactions_that_fit() {
+        let answer = three_txs();
+        let parse = |limit: usize, chunk: usize| {
+            let mut p = Parser::with_limit(limit);
+            for c in answer.as_bytes().chunks(chunk) {
+                p.feed(c).unwrap();
+            }
+            p.finish().unwrap()
+        };
+        let full = parse_in(answer.as_bytes(), 64).unwrap();
+        // (limit, transactions kept, their fees)
+        for (limit, kept, fees) in [
+            (0, &[][..], 0),
+            // the first does not fit, the second depends on it
+            (11, &[3][..], 7),
+            (12, &[1][..], 100),
+            (15, &[1, 3][..], 107),
+            (22, &[1, 2][..], 150),
+            (25, &[1, 2, 3][..], 157),
+            (1_000_000, &[1, 2, 3][..], 157),
+        ] {
+            for chunk in [1, 5, 64, answer.len()] {
+                let t = parse(limit, chunk);
+                let ids: Vec<u8> = t.transactions.iter().map(|t| t.txid[0]).collect();
+                assert_eq!(ids, kept, "limit {limit} chunk {chunk}");
+                assert_eq!(t.coinbase_value, 5_000_000_000 + fees, "limit {limit}");
+                let wtxids: Vec<[u8; 32]> = kept.iter().map(|&n| [n + 0x10; 32]).collect();
+                let commitment =
+                    (!kept.is_empty()).then(|| super::super::gbt::witness_commitment(&wtxids));
+                assert_eq!(t.witness_commitment, commitment, "limit {limit}");
+                let data: Vec<_> = t.transactions.iter().map(|t| t.data.clone()).collect();
+                let want: Vec<_> = full
+                    .transactions
+                    .iter()
+                    .filter(|t| kept.contains(&t.txid[0]))
+                    .map(|t| t.data.clone())
+                    .collect();
+                assert_eq!(data, want);
+            }
+        }
+        // a dependency on a transaction not in the template is not kept
+        let bad = answer.replace(r#""depends":[1]"#, r#""depends":[7,1]"#);
+        let mut p = Parser::with_limit(1_000_000);
+        p.feed(bad.as_bytes()).unwrap();
+        let t = p.finish().unwrap();
+        assert_eq!(t.transactions.len(), 2);
+        // a missing wtxid
+        let no_hash = answer.replacen(r#""hash""#, r#""hush""#, 1);
+        let mut p = Parser::with_limit(100);
+        assert_eq!(p.feed(no_hash.as_bytes()), Err(Error::Field("transaction")));
     }
 }

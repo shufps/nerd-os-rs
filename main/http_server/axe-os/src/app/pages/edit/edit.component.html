@@ -581,13 +581,12 @@
                         </div>
                     </div>
                     <div class="form-row">
-                        <label for="gbtEmptyBlocks" class="form-label">Solo Blocks (GBT):</label>
+                        <label for="gbtBlockSize" class="form-label">Solo Block Size (GBT):</label>
                         <div class="form-control-wrapper">
-                            <nb-select id="gbtEmptyBlocks" formControlName="gbtEmptyBlocks">
-                                <nb-option [value]="false">Full blocks</nb-option>
-                                <nb-option [value]="true">Empty blocks only</nb-option>
+                            <nb-select id="gbtBlockSize" formControlName="gbtBlockSize">
+                                <nb-option *ngFor="let o of gbtBlockSizes" [value]="o.kb">{{ o.name }}</nb-option>
                             </nb-select>
-                            <small>Empty blocks: the templates of the node are mined without their transactions; the block reward is the subsidy only, without the fees. From the next block on.</small>
+                            <small>The most valuable transactions of the node's template up to this size. A found block is sent to the node faster when it is smaller (the time in brackets); an empty block carries no fees. From the next block on.</small>
                         </div>
                     </div>
                 </ng-container>

@@ -63,7 +63,7 @@ pub struct V2Settings {
     pub stratum_keep: bool,
     pub job_interval: c_int,
     pub stratum_difficulty: u32,
-    pub gbt_empty_blocks: bool,
+    pub gbt_block_size: u16,
     pub pools: [SettingsPool; 2],
     pub pid_available: bool,
     pub fan_count: c_int,
@@ -112,7 +112,7 @@ pub fn v2_settings(s: &V2Settings) -> Json {
         .int("stratumKeep", s.stratum_keep as i64)
         .int("jobInterval", s.job_interval as i64)
         .uint("stratumDifficulty", s.stratum_difficulty as u64)
-        .bool("gbtEmptyBlocks", s.gbt_empty_blocks);
+        .uint("gbtBlockSize", s.gbt_block_size as u64);
     let pools = s
         .pools
         .iter()
@@ -179,7 +179,11 @@ pub fn settings_v2(doc: &Json) -> Vec<Write> {
         0,
         uint(f("stratumDifficulty"), 0xffff_ffff),
     );
-    out.bool(S::GbtEmptyBlocks, 0, boolean(f("gbtEmptyBlocks")));
+    out.num(
+        S::GbtBlockSize,
+        0,
+        uint(f("gbtBlockSize"), cfg::GBT_BLOCK_FULL_KB as u64),
+    );
     out.num(S::VrFrequency, 0, uint(f("vrFrequency"), 0xffff_ffff));
     out.bool(S::FlipScreen, 0, boolean(f("flipScreen")));
     out.bool(S::InvertScreen, 0, boolean(f("invertScreen")));
@@ -279,7 +283,7 @@ pub(crate) fn v2_settings_doc() -> crate::util::ajson::Json {
     v.stratum_keep = cfg::stratum_keepalive();
     v.job_interval = b.job_interval_ms;
     v.stratum_difficulty = cfg::stratum_difficulty();
-    v.gbt_empty_blocks = cfg::gbt_empty_blocks();
+    v.gbt_block_size = cfg::gbt_block_kb();
 
     for p in 0..2 {
         let pool = &mut v.pools[p];

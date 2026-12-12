@@ -262,7 +262,7 @@ Full device configuration. Used by the Settings page.
   "stratumKeep": 1,
   "jobInterval": 3000,
   "stratumDifficulty": 1000,
-  "gbtEmptyBlocks": false,
+  "gbtBlockSize": 512,
   "pools": [
     {
       "url": "solo.ckpool.org",
@@ -311,7 +311,7 @@ Fields that are easy to miss:
 - `apActive`: `true` while the device runs its own setup access point (same flag as in `GET /api/v2/identify`).
 - `absMinCoreVoltage` / `absMaxCoreVoltage`: the board's hard limits for `coreVoltage`, in mV. The Settings page uses them to validate the voltage field.
 - `pools[].sv2RequireAuth`: refuse to connect to the pool unless the server certificate is verified against `sv2AuthorityPubkey` (Stratum V2). With no key set, the miner does not connect.
-- `gbtEmptyBlocks`: solo mining (GBT) mines only empty blocks: the templates without their transactions, the subsidy without the fees. From the next block on.
+- `gbtBlockSize`: solo mining (GBT): the largest block in kB of transactions, the most valuable first; 0: empty blocks, 4000: the whole template (default 512). From the next block on.
 - `pidUseMax`: the PID loop follows the highest of the ASIC and voltage regulator temperatures. Only present on boards that support it.
 - `mempoolCustom` / `mempoolUrl`: use a custom mempool endpoint (`mempoolUrl`) instead of the default mempool.space.
 - `autoScreenOffTimeout`: seconds until the screen turns off when `autoScreenOff` is enabled. Values from 5 to 3600 are accepted on `PATCH`, anything else is ignored.

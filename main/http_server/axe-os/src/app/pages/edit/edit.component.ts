@@ -35,13 +35,13 @@ export class EditComponent implements OnInit {
   // GBT block sizes (kB of transactions) with the time a found block takes
   // to the node (measured on a Q1373 over Wi-Fi, ~340 kB/s)
   public gbtBlockSizes = [
-    { kb: 0, name: 'Empty (~0.1 s)' },
-    { kb: 64, name: '64 kB (~0.3 s)' },
-    { kb: 256, name: '256 kB (~1 s)' },
-    { kb: 512, name: '512 kB (~1.6 s)' },
-    { kb: 1000, name: '1 MB (~3 s)' },
-    { kb: 2000, name: '2 MB (~6 s)' },
-    { kb: 4000, name: 'Full template (5-11 s)' },
+    { kb: 0, key: 'SETTINGS.GBT_BLOCK_EMPTY', time: '~0.1 s' },
+    { kb: 64, size: '64 kB', time: '~0.3 s' },
+    { kb: 256, size: '256 kB', time: '~1 s' },
+    { kb: 512, size: '512 kB', time: '~1.6 s' },
+    { kb: 1000, size: '1 MB', time: '~3 s' },
+    { kb: 2000, size: '2 MB', time: '~6 s' },
+    { kb: 4000, key: 'SETTINGS.GBT_BLOCK_FULL', time: '5-11 s' },
   ];
   public voltageOptions: { name: string; value: number }[] = [];
 
@@ -244,6 +244,7 @@ export class EditComponent implements OnInit {
           coinbaseVerifyMode: [info.pools[0].coinbaseVerifyMode ?? 0],
           coinbaseMaxFee: [info.pools[0].coinbaseMaxFee ?? 3.0],
           coinbaseVerifyForce: [info.pools[0].coinbaseVerifyForce ?? false],
+          gbtBlockSize: [info.pools[0].gbtBlockSize ?? 512],
 
           fallbackStratumURL: [info.pools[1].url, [
             Validators.pattern(/^(?!.*stratum\+tcp:\/\/).*$/),
@@ -261,6 +262,7 @@ export class EditComponent implements OnInit {
           fallbackCoinbaseVerifyMode: [info.pools[1].coinbaseVerifyMode ?? 0],
           fallbackCoinbaseMaxFee: [info.pools[1].coinbaseMaxFee ?? 3],
           fallbackCoinbaseVerifyForce: [info.pools[1].coinbaseVerifyForce ?? false],
+          fallbackGbtBlockSize: [info.pools[1].gbtBlockSize ?? 512],
 
           hostname: [info.hostname, [Validators.required]],
           ssid: [info.ssid, [Validators.required]],
@@ -270,7 +272,6 @@ export class EditComponent implements OnInit {
           frequency: [info.frequency, [Validators.required]],
           jobInterval: [info.jobInterval, [Validators.required]],
           stratumDifficulty: [info.stratumDifficulty, [Validators.required, Validators.min(1)]],
-          gbtBlockSize: [info.gbtBlockSize ?? 512],
 
           stratumProtocol: [info.pools[0].protocol ?? 0, [Validators.required]],   // 0 = V1, 1 = V2
           fallbackStratumProtocol: [info.pools[1].protocol ?? 0],
@@ -457,6 +458,7 @@ export class EditComponent implements OnInit {
       coinbaseVerifyMode: f.coinbaseVerifyMode,
       coinbaseMaxFee: f.coinbaseMaxFee,
       coinbaseVerifyForce: !!f.coinbaseVerifyForce,
+      gbtBlockSize: f.gbtBlockSize,
     };
     if (f.stratumPassword !== '*****') pool0.password = f.stratumPassword;
 
@@ -473,6 +475,7 @@ export class EditComponent implements OnInit {
       coinbaseVerifyMode: f.fallbackCoinbaseVerifyMode,
       coinbaseMaxFee: f.fallbackCoinbaseMaxFee,
       coinbaseVerifyForce: !!f.fallbackCoinbaseVerifyForce,
+      gbtBlockSize: f.fallbackGbtBlockSize,
     };
     if (f.fallbackStratumPassword !== '*****') pool1.password = f.fallbackStratumPassword;
 
@@ -505,7 +508,6 @@ export class EditComponent implements OnInit {
       vrFrequency: f.vrFrequency,
       jobInterval: f.jobInterval,
       stratumDifficulty: f.stratumDifficulty,
-      gbtBlockSize: f.gbtBlockSize,
       // Stratum
       poolMode: f.poolMode,
       poolBalance: f.poolBalance,

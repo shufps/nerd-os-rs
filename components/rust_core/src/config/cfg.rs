@@ -143,16 +143,17 @@ pub fn screen_off_secs() -> u32 {
 pub fn auto_screen_off() -> bool {
     flag(b"autoscreenoff", k::AUTO_SCREEN_OFF_VALUE)
 }
-/// GBT: the largest block (kB of transactions; 0: empty blocks, from
-/// `GBT_BLOCK_FULL_KB` on: the whole template).
+/// GBT: the largest block of pool `i` (kB of transactions; 0: empty
+/// blocks, from `GBT_BLOCK_FULL_KB` on: the whole template).
 pub const GBT_BLOCK_KB_DEFAULT: u16 = 512;
 pub const GBT_BLOCK_FULL_KB: u16 = 4000;
-pub fn gbt_block_kb() -> u16 {
-    u16v(b"gbt_blk_kb", GBT_BLOCK_KB_DEFAULT as i64).min(GBT_BLOCK_FULL_KB)
+pub fn gbt_block_kb(i: usize) -> u16 {
+    let key = pool(i, b"gbt_blk_kb", b"fb_gbt_blk_kb");
+    u16v(key, GBT_BLOCK_KB_DEFAULT as i64).min(GBT_BLOCK_FULL_KB)
 }
 /// The limit for the template reader (bytes), None: the whole template.
-pub fn gbt_block_limit() -> Option<usize> {
-    let kb = gbt_block_kb();
+pub fn gbt_block_limit(i: usize) -> Option<usize> {
+    let kb = gbt_block_kb(i);
     (kb < GBT_BLOCK_FULL_KB).then_some(kb as usize * 1000)
 }
 pub fn show_block_found() -> bool {

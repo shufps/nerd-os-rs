@@ -598,7 +598,7 @@ fn v2_settings() {
             stratum_keep: r.bool(),
             job_interval: r.below(2000) as c_int,
             stratum_difficulty: r.next() as u32,
-            gbt_empty_blocks: false,
+            gbt_block_size: 4000,
             pools,
             pid_available: r.bool(),
             fan_count: r.below(3) as c_int,

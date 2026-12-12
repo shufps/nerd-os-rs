@@ -197,11 +197,30 @@ memory, and the miner never sits in the middle of a 12-second download when
 the next block arrives. The price is that transactions arriving after a
 block wait for the next one.
 
-**Only empty blocks** (a debug option, in the Pro mode of the settings: a
-double click on the Danger Zone button): the miner reads the templates
-without their transactions and mines only the coinbase. Their fees are
-taken off `coinbasevalue`, which leaves the subsidy; if the node does not
-know a fee, the template is refused. It applies from the next block on.
+### The block size
+
+A found block has to get from the miner to the node over Wi-Fi, as hex,
+before the node can pass it on; every second of that is a second in which
+someone else may find the block first (about 1/600 of the reward per
+second). Measured on a Q1373 through the proposal proxy, the upload runs at
+about **350 kB of block per second**: a full mainnet block of 1.75 MB took
+**4.9–5.2 s**, a block of 512 kB **1.5–1.6 s**, an empty block (188 bytes)
+**50–250 ms** from the share to the node's answer. Once the node has the
+block, it relays it as a compact block, which hardly depends on its size.
+
+So the miner caps the block: *Solo Block Size (GBT)* in the Pro mode of the
+settings (a double click on the Danger Zone button) offers empty, 64 kB,
+256 kB, **512 kB (the default, ~1.6 s)**, 1 MB, 2 MB and the full template.
+The miner takes the template's transactions in the node's order, the most
+valuable first, and keeps each one that still fits and whose parents
+(`depends`) are kept. The coinbase gets the subsidy (`coinbasevalue` minus
+all fees) plus the fees of the transactions kept, and a witness commitment
+(BIP 141) the miner computes over them from their wtxids. A template with
+an unknown fee is refused. The fees are small next to the subsidy: in the
+measurement, the 512 kB block carried 83,360 sat of fees and the full one
+171,168 sat, against 3.125 BTC of subsidy. The size applies from the next
+block on. It does not shorten reading the template: the node's answer has
+the fields the miner needs after the transactions.
 
 ### Making sure the coinbase is right
 
@@ -242,7 +261,8 @@ give the same result for every address type of every Bitcoin network.
 |---|---|
 | Block template size | One template in memory, up to the largest possible block (~4 MB of transaction data, 8 MB of JSON). Tested with 3.67 MB. |
 | Time per template | 11–14 s on mainnet, 20 s for a maximally full block. Bridged by the empty block. |
-| Fees | A block found in the first seconds after a new block is empty (no fees). Transactions that arrive after a block are not in the miner's block until the next one. |
+| Fees | A block found in the first seconds after a new block is empty (no fees). Transactions that arrive after a block are not in the miner's block until the next one. The block size (default 512 kB) keeps the most valuable transactions only. |
+| Block upload | About 350 kB/s over Wi-Fi: ~1.6 s for 512 kB, ~5 s for a full block. |
 | Networks | Bitcoin only: mainnet, testnet, signet, regtest. Other SHA-256 coins differ in more than the address format (subsidy, version bits, no SegWit) and are not supported. |
 | Node version | Bitcoin Core 29+ for the empty block and the instant block notice; older versions poll every 2 s and have no empty block. |
 | Transport | Plain HTTP. Use a restricted RPC user (see above) and keep the node in your LAN. |

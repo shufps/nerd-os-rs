@@ -32,6 +32,17 @@ export class EditComponent implements OnInit {
   public dialogRef!: NbDialogRef<any>; // Store reference
 
   public frequencyOptions: { name: string; value: number }[] = [];
+  // GBT block sizes (kB of transactions) with the time a found block takes
+  // to the node (measured on a Q1373 over Wi-Fi, ~340 kB/s)
+  public gbtBlockSizes = [
+    { kb: 0, name: 'Empty (~0.1 s)' },
+    { kb: 64, name: '64 kB (~0.3 s)' },
+    { kb: 256, name: '256 kB (~1 s)' },
+    { kb: 512, name: '512 kB (~1.6 s)' },
+    { kb: 1000, name: '1 MB (~3 s)' },
+    { kb: 2000, name: '2 MB (~6 s)' },
+    { kb: 4000, name: 'Full template (5-11 s)' },
+  ];
   public voltageOptions: { name: string; value: number }[] = [];
 
   public firmwareUpdateProgress: number | null = null;
@@ -259,7 +270,7 @@ export class EditComponent implements OnInit {
           frequency: [info.frequency, [Validators.required]],
           jobInterval: [info.jobInterval, [Validators.required]],
           stratumDifficulty: [info.stratumDifficulty, [Validators.required, Validators.min(1)]],
-          gbtEmptyBlocks: [!!info.gbtEmptyBlocks],
+          gbtBlockSize: [info.gbtBlockSize ?? 512],
 
           stratumProtocol: [info.pools[0].protocol ?? 0, [Validators.required]],   // 0 = V1, 1 = V2
           fallbackStratumProtocol: [info.pools[1].protocol ?? 0],
@@ -494,7 +505,7 @@ export class EditComponent implements OnInit {
       vrFrequency: f.vrFrequency,
       jobInterval: f.jobInterval,
       stratumDifficulty: f.stratumDifficulty,
-      gbtEmptyBlocks: !!f.gbtEmptyBlocks,
+      gbtBlockSize: f.gbtBlockSize,
       // Stratum
       poolMode: f.poolMode,
       poolBalance: f.poolBalance,

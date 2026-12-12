@@ -283,6 +283,24 @@ pub fn merkle_branches(txids: &[[u8; 32]]) -> Vec<[u8; 32]> {
     branches
 }
 
+/// The witness commitment output script (BIP 141) of a block with these
+/// transactions (`wtxids` in internal order, without the coinbase, whose
+/// wtxid counts as zero) and the witness reserved value of zeros.
+pub fn witness_commitment(wtxids: &[[u8; 32]]) -> Vec<u8> {
+    let mut level: Vec<[u8; 32]> = core::iter::once([0u8; 32])
+        .chain(wtxids.iter().copied())
+        .collect();
+    while level.len() > 1 {
+        // an odd count repeats the last
+        level = level
+            .chunks(2)
+            .map(|p| sha256d(&[p[0], p[p.len() - 1]].concat()))
+            .collect();
+    }
+    let commitment = sha256d(&[level[0], [0u8; 32]].concat());
+    [&[0x6a, 0x24, 0xaa, 0x21, 0xa9, 0xed][..], &commitment].concat()
+}
+
 /// The 80-byte header.
 pub fn header(t: &Template, merkle_root: &[u8; 32], ntime: u32, nonce: u32) -> [u8; 80] {
     let mut h = [0u8; 80];
@@ -492,6 +510,47 @@ mod tests {
         assert_eq!(height_push(255), [0x02, 0xff, 0x00]);
         assert_eq!(height_push(256), [0x02, 0x00, 0x01]);
         assert_eq!(height_push(925_000), [0x03, 0x48, 0x1d, 0x0e]);
+    }
+
+    #[test]
+    fn witness_commitment_of_a_mainnet_selection() {
+        // the first 13 transactions of a mainnet template (wtxids in display
+        // order); the commitment from an implementation that gave Core's
+        // default_witness_commitment for all 4870 of that template
+        const WTXIDS: [&str; 13] = [
+            "239a1f59c4c56a2df54a4594b3ea449ce9668c0d7d9ac218545fcfc8365ed93e",
+            "8fb50b9adb0b1412f35989bd63f924b6b732cc4bf66d225cc40145a65c142a8d",
+            "8b854c58487cbd838bd1dfdc9dbe18194e6019d289eb3536a25fe4eaa4ecde26",
+            "ae709041834fe06ad20426a0e4ab1b51fdc286606a7eb2fdefcd1cebc02dbe65",
+            "e6ffa9c8c125accc1c79bf45390e2d78eef703e85b3306a53a0f5e51ff8b177d",
+            "b37d49d76868f3b4cb24454a9723b9d581aab96a7f4f67b71bbf6cdbb48de800",
+            "ca6dcfb966d26ec2d81df98ba715e74522b616430d81d92a2f7b1c9195bcdfcd",
+            "7de7141d6d576790327e2ed7f1b5168876cbf43ce2cd335a5ccbc0c42bf1c39e",
+            "537ca58e9312bff8b46d0acc397eacd9d8aae097599b6948e8b5dd7dabc6cb7d",
+            "847bbbbcfffe301b53e10837f981fd87fe543501e10461a45016ab0b065d830a",
+            "0a67257fc6de0ae330be45f4cd41166e5aa76e39f315d8811d04c376390f9a54",
+            "ac84387b6a48ac51ba20e711dc69c0da9c47b299b50da32b0ca77138fa97aab6",
+            "fceb3cc35b58a53611de8a1e7e4e7dbcd4607f766201869f8f12bc81f63ef3ec",
+        ];
+        let wtxids: Vec<[u8; 32]> = WTXIDS
+            .iter()
+            .map(|h| {
+                let mut b: [u8; 32] = hex(h.as_bytes()).unwrap().try_into().unwrap();
+                b.reverse();
+                b
+            })
+            .collect();
+        assert_eq!(
+            witness_commitment(&wtxids),
+            hex(b"6a24aa21a9edc161b8568aa0bcb83da65e4597e0dbf78cc4b7b47669012ae64b25470cd38978")
+                .unwrap()
+        );
+        // no transactions: the coinbase's zero wtxid alone is the root
+        let root = [0u8; 32];
+        assert_eq!(
+            witness_commitment(&[])[6..],
+            sha256d(&[root, [0u8; 32]].concat())
+        );
     }
 
     #[test]

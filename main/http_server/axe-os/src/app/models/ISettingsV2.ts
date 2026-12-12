@@ -61,7 +61,7 @@ export interface ISettingsV2 {
     stratumKeep: number;
     jobInterval: number;
     stratumDifficulty: number;
-    gbtEmptyBlocks?: boolean;
+    gbtBlockSize?: number;
     pools: ISettingsV2Pool[];
 
     // Fan / thermal

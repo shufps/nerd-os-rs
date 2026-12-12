@@ -190,6 +190,7 @@
     "STRATUM_GBT_HINT": "Minare solo pe propriul nod Bitcoin Core, fără pool intermediar. Configurarea nodului: docs/solo-mining.md în depozitul nerd-os-rs.",
     "PRIMARY_POOL": "Pool principal",
     "FALLBACK_POOL": "Pool de rezervă",
+    "GBT_PROTOCOL": "Protocol",
     "GBT_HOST": "Adresa nodului",
     "GBT_HOST_HINT": "Adresa IP sau numele de gazdă al nodului tău Bitcoin Core.",
     "GBT_PORT": "Port RPC",

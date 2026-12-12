@@ -190,6 +190,7 @@
     "STRATUM_GBT_HINT": "Minería en solitario contra tu propio nodo Bitcoin Core, sin pool intermedio. Configuración del nodo: docs/solo-mining.md en el repositorio nerd-os-rs.",
     "PRIMARY_POOL": "Pool principal",
     "FALLBACK_POOL": "Pool de respaldo",
+    "GBT_PROTOCOL": "Protocolo",
     "GBT_HOST": "Dirección del nodo",
     "GBT_HOST_HINT": "Dirección IP o nombre de host de tu nodo Bitcoin Core.",
     "GBT_PORT": "Puerto RPC",

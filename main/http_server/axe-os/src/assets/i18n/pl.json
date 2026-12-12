@@ -190,6 +190,7 @@
     "STRATUM_GBT_HINT": "Kopanie solo na własnym węźle Bitcoin Core, bez puli pośredniczącej. Konfiguracja węzła: docs/solo-mining.md w repozytorium nerd-os-rs.",
     "PRIMARY_POOL": "Pula główna",
     "FALLBACK_POOL": "Pula zapasowa",
+    "GBT_PROTOCOL": "Protokół",
     "GBT_HOST": "Adres węzła",
     "GBT_HOST_HINT": "Adres IP lub nazwa hosta twojego węzła Bitcoin Core.",
     "GBT_PORT": "Port RPC",

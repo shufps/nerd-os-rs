@@ -328,7 +328,7 @@
                 <nb-tab [tabTitle]="poolTabHeader(0)">
                     <nb-card-body>
                         <div class="form-row">
-                            <label class="form-label">{{ 'SETTINGS.STRATUM_PROTOCOL' | translate }}:</label>
+                            <label class="form-label">{{ poolLabel(0, 'PROTOCOL') | translate }}:</label>
                             <div class="form-control-wrapper">
                                 <nb-select formControlName="stratumProtocol">
                                     <nb-option [value]="0">{{ 'SETTINGS.STRATUM_V1' | translate }}</nb-option>
@@ -353,13 +353,16 @@
                                 <small *ngIf="isGbt(0)">{{ 'SETTINGS.GBT_PORT_HINT' | translate }}</small>
                             </div>
                         </div>
-                        <div class="form-row">
-                            <label for="stratumUser" class="form-label">{{ poolLabel(0, 'USER') | translate }}:</label>
-                            <div class="form-control-wrapper">
-                                <input nbInput id="stratumUser" formControlName="stratumUser" type="text" />
-                                <small *ngIf="isGbt(0)">{{ 'SETTINGS.GBT_USER_HINT' | translate }}</small>
+                        <ng-template #payout0>
+                            <div class="form-row">
+                                <label for="stratumUser" class="form-label">{{ poolLabel(0, 'USER') | translate }}:</label>
+                                <div class="form-control-wrapper">
+                                    <input nbInput id="stratumUser" formControlName="stratumUser" type="text" />
+                                    <small *ngIf="isGbt(0)">{{ 'SETTINGS.GBT_USER_HINT' | translate }}</small>
+                                </div>
                             </div>
-                        </div>
+                        </ng-template>
+                        <ng-container *ngIf="!isGbt(0)"><ng-container *ngTemplateOutlet="payout0"></ng-container></ng-container>
                         <div class="form-row">
                             <label for="stratumPassword" class="form-label">{{ poolLabel(0, 'PASSWORD') | translate }}:</label>
                             <div class="input-with-icon">
@@ -373,6 +376,10 @@
                                 </button>
                             </div>
                         </div>
+                        <ng-container *ngIf="isGbt(0)">
+                            <div class="form-row-separator"></div>
+                            <ng-container *ngTemplateOutlet="payout0"></ng-container>
+                        </ng-container>
                         <div class="form-row" *ngIf="isGbt(0)">
                             <label for="gbtBlockSize" class="form-label">{{ 'SETTINGS.GBT_BLOCK_SIZE' | translate }}:</label>
                             <div class="form-control-wrapper">
@@ -382,6 +389,7 @@
                                 <small>{{ 'SETTINGS.GBT_BLOCK_SIZE_HINT' | translate }}</small>
                             </div>
                         </div>
+                        <div class="form-row-separator" *ngIf="!isGbt(0)"></div>
                         <ng-container *ngIf="form.controls['stratumProtocol'].value === 1">
                             <!-- Channel type selection hidden for now - set to false to re-enable -->
                             <ng-container *ngIf="false">
@@ -451,7 +459,7 @@
                     [tabTitle]="poolTabHeader(1)">
                     <nb-card-body>
                         <div class="form-row">
-                            <label class="form-label">{{ 'SETTINGS.STRATUM_PROTOCOL' | translate }}:</label>
+                            <label class="form-label">{{ poolLabel(1, 'PROTOCOL') | translate }}:</label>
                             <div class="form-control-wrapper">
                                 <nb-select formControlName="fallbackStratumProtocol">
                                     <nb-option [value]="0">{{ 'SETTINGS.STRATUM_V1' | translate }}</nb-option>
@@ -478,14 +486,17 @@
                                 <small *ngIf="isGbt(1)">{{ 'SETTINGS.GBT_PORT_HINT' | translate }}</small>
                             </div>
                         </div>
-                        <div class="form-row">
-                            <label for="fallbackStratumUser" class="form-label">{{ poolLabel(1, 'USER') | translate }}:</label>
-                            <div class="form-control-wrapper">
-                                <input nbInput id="fallbackStratumUser" formControlName="fallbackStratumUser"
-                                    type="text" />
-                                <small *ngIf="isGbt(1)">{{ 'SETTINGS.GBT_USER_HINT' | translate }}</small>
+                        <ng-template #payout1>
+                            <div class="form-row">
+                                <label for="fallbackStratumUser" class="form-label">{{ poolLabel(1, 'USER') | translate }}:</label>
+                                <div class="form-control-wrapper">
+                                    <input nbInput id="fallbackStratumUser" formControlName="fallbackStratumUser"
+                                        type="text" />
+                                    <small *ngIf="isGbt(1)">{{ 'SETTINGS.GBT_USER_HINT' | translate }}</small>
+                                </div>
                             </div>
-                        </div>
+                        </ng-template>
+                        <ng-container *ngIf="!isGbt(1)"><ng-container *ngTemplateOutlet="payout1"></ng-container></ng-container>
                         <div class="form-row">
                             <label for="fallbackStratumPassword" class="form-label">{{ poolLabel(1, 'PASSWORD') | translate }}:</label>
                             <div class="input-with-icon">
@@ -499,6 +510,10 @@
                                 </button>
                             </div>
                         </div>
+                        <ng-container *ngIf="isGbt(1)">
+                            <div class="form-row-separator"></div>
+                            <ng-container *ngTemplateOutlet="payout1"></ng-container>
+                        </ng-container>
                         <div class="form-row" *ngIf="isGbt(1)">
                             <label for="fallbackGbtBlockSize" class="form-label">{{ 'SETTINGS.GBT_BLOCK_SIZE' | translate }}:</label>
                             <div class="form-control-wrapper">
@@ -508,6 +523,7 @@
                                 <small>{{ 'SETTINGS.GBT_BLOCK_SIZE_HINT' | translate }}</small>
                             </div>
                         </div>
+                        <div class="form-row-separator" *ngIf="!isGbt(1)"></div>
                         <ng-container *ngIf="form.controls['fallbackStratumProtocol'].value === 1">
                             <!-- Channel type selection hidden for now - set to false to re-enable -->
                             <ng-container *ngIf="false">

@@ -60,6 +60,8 @@ pub struct Template {
     pub height: u32,
     /// subsidy plus fees (sat)
     pub coinbase_value: u64,
+    /// the fees of `transactions` (sat), if the node knows them all
+    pub fees: Option<u64>,
     /// the output script of the witness commitment (BIP 141), if any
     pub witness_commitment: Option<Vec<u8>>,
     pub transactions: Vec<Tx>,
@@ -113,6 +115,7 @@ impl Template {
         };
         let txs = r.get("transactions");
         let mut transactions = Vec::with_capacity(txs.len());
+        let mut fees = Some(0u64);
         for i in 0..txs.len() {
             let t = txs.at(i);
             let txid = t
@@ -125,6 +128,9 @@ impl Template {
                 .as_cstr()
                 .and_then(hex)
                 .ok_or(Error::Field("data"))?;
+            // (BIP 22: missing or negative if unknown)
+            let fee = t.get("fee").as_uint(u64::MAX);
+            fees = fees.zip(fee).and_then(|(a, b)| a.checked_add(b));
             transactions.push(Tx { txid, data });
         }
         Ok(Self {
@@ -134,6 +140,7 @@ impl Template {
             curtime: r.get("curtime").to_u32(),
             height: r.get("height").to_u32(),
             coinbase_value: r.get("coinbasevalue").to_u64(),
+            fees,
             witness_commitment,
             transactions,
         })

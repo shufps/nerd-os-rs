@@ -113,6 +113,8 @@ pub struct Parser {
     limit: Option<usize>,
     /// the fees of all transactions, and of those kept
     fees: u64,
+    /// a transaction without a known fee (only allowed without a limit)
+    fee_unknown: bool,
     kept_fees: u64,
     kept_bytes: usize,
     /// per transaction of the template: kept
@@ -181,6 +183,7 @@ impl Parser {
             tx_have: 0,
             limit: None,
             fees: 0,
+            fee_unknown: false,
             kept_fees: 0,
             kept_bytes: 0,
             kept: Vec::new(),
@@ -223,7 +226,7 @@ impl Parser {
             (Place::Tx, b"txid") if self.limit != Some(0) => Field::Txid,
             (Place::Tx, b"data") if self.limit != Some(0) => Field::Data,
             (Place::Tx, b"hash") if self.limited() => Field::Hash,
-            (Place::Tx, b"fee") if self.limit.is_some() => Field::Fee,
+            (Place::Tx, b"fee") => Field::Fee,
             (Place::Tx, b"depends") if self.limited() => Field::DependsSlot,
             (Place::ErrorObj, b"message") => Field::ErrorMessage,
             _ => Field::None,
@@ -292,8 +295,12 @@ impl Parser {
     /// The end of a transaction: kept or not.
     fn transaction(&mut self) -> Result<(), Error> {
         let Some(limit) = self.limit else {
-            if self.tx_have != 3 {
+            if self.tx_have & 3 != 3 {
                 return Err(Error::Field("transaction"));
+            }
+            match self.fees.checked_add(self.tx_fee) {
+                Some(f) if self.tx_have & 4 != 0 => self.fees = f,
+                _ => self.fee_unknown = true,
             }
             // the hex was decoded into a growing buffer: give back the rest
             self.tx.data.shrink_to_fit();
@@ -405,10 +412,16 @@ impl Parser {
                 self.tpl.coinbase_value = n().ok_or(Error::Field("coinbasevalue"))?;
                 self.have |= HAVE_VALUE;
             }
-            Field::Fee => {
-                self.tx_fee = n().ok_or(Error::Field("fee"))?;
-                self.tx_have |= 4;
-            }
+            // without a limit an unknown fee (negative) only leaves the fees
+            // unknown
+            Field::Fee => match n() {
+                Some(fee) => {
+                    self.tx_fee = fee;
+                    self.tx_have |= 4;
+                }
+                None if self.limit.is_none() => {}
+                None => return Err(Error::Field("fee")),
+            },
             Field::Depend => {
                 let d = n().and_then(|d| u32::try_from(d).ok());
                 self.tx_depends.push(d.ok_or(Error::Field("depends"))?);
@@ -610,7 +623,10 @@ impl Parser {
         if self.have != HAVE_ALL {
             return Err(Error::Field("template"));
         }
-        if self.limit.is_some() {
+        if self.limit.is_none() {
+            self.tpl.fees = (!self.fee_unknown).then_some(self.fees);
+        } else {
+            self.tpl.fees = Some(self.kept_fees);
             let subsidy = self.tpl.coinbase_value.checked_sub(self.fees);
             self.tpl.coinbase_value = subsidy
                 .and_then(|s| s.checked_add(self.kept_fees))
@@ -655,6 +671,10 @@ mod tests {
         assert_eq!(want.transactions.len(), 2);
         assert_eq!(want.transactions[0].data, [2, 0, 0, 0, 1, 0xaa]);
         assert_eq!(want.coinbase_value, 5_000_002_302);
+        // a fee of -5: unknown
+        assert_eq!(want.fees, None);
+        let known = ANSWER.replace("\"fee\":-5", "\"fee\":1302");
+        assert_eq!(parse_in(known.as_bytes(), 7).unwrap().fees, Some(2302));
     }
 
     #[test]
@@ -695,8 +715,10 @@ mod tests {
             assert!(t.transactions.is_empty());
             assert_eq!(t.witness_commitment, None);
             assert_eq!(t.coinbase_value, 5_000_000_000, "chunk {chunk}");
+            assert_eq!(t.fees, Some(0));
             let rest = Template {
                 coinbase_value: full.coinbase_value,
+                fees: full.fees,
                 witness_commitment: full.witness_commitment.clone(),
                 transactions: full.transactions.clone(),
                 ..t
@@ -760,6 +782,7 @@ mod tests {
                 let ids: Vec<u8> = t.transactions.iter().map(|t| t.txid[0]).collect();
                 assert_eq!(ids, kept, "limit {limit} chunk {chunk}");
                 assert_eq!(t.coinbase_value, 5_000_000_000 + fees, "limit {limit}");
+                assert_eq!(t.fees, Some(fees), "limit {limit}");
                 let wtxids: Vec<[u8; 32]> = kept.iter().map(|&n| [n + 0x10; 32]).collect();
                 let commitment =
                     (!kept.is_empty()).then(|| super::super::gbt::witness_commitment(&wtxids));

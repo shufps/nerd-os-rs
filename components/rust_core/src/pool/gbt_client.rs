@@ -270,8 +270,23 @@ pub fn empty_template(
         } else {
             5_000_000_000 >> halvings
         },
+        fees: Some(0),
         witness_commitment: None,
         transactions: Vec::new(),
+    }
+}
+
+/// The block reward for the log: subsidy and fees in BTC, or the total if
+/// the node does not know all fees.
+pub fn reward(t: &Template) -> String {
+    let btc = |sat: u64| format!("{}.{:08} BTC", sat / 100_000_000, sat % 100_000_000);
+    match t.fees {
+        Some(fees) => format!(
+            "{} + {} fees",
+            btc(t.coinbase_value.saturating_sub(fees)),
+            btc(fees)
+        ),
+        None => format!("{} (fees unknown)", btc(t.coinbase_value)),
     }
 }
 
@@ -548,7 +563,7 @@ pub fn run(
             log!(
                 Info,
                 tag,
-                "GBT: template for height {} with {} transactions ({} kB) in {} ms, job {id}{}{}",
+                "GBT: template for height {}: {} transactions ({} kB{}), reward {}, read in {} ms, job {id}{}",
                 work.template.height,
                 work.template.transactions.len(),
                 work.template
@@ -557,12 +572,12 @@ pub fn run(
                     .map(|t| t.data.len())
                     .sum::<usize>()
                     / 1000,
-                hooks.now_ms().saturating_sub(started),
                 match limit {
-                    Some(0) => " (empty blocks only)".to_string(),
-                    Some(max) => format!(" (at most {} kB)", max / 1000),
+                    Some(max) => format!(", at most {} kB", max / 1000),
                     None => String::new(),
                 },
+                reward(&work.template),
+                hooks.now_ms().saturating_sub(started),
                 if clean { " (new block)" } else { "" }
             );
         }
@@ -1556,6 +1571,18 @@ mod tests {
             Some(Fail::Http(401))
         );
         assert!(f.jobs.is_empty());
+    }
+
+    #[test]
+    fn reward_in_the_log() {
+        let t = Template {
+            coinbase_value: 312_583_360,
+            fees: Some(83_360),
+            ..Template::default()
+        };
+        assert_eq!(reward(&t), "3.12500000 BTC + 0.00083360 BTC fees");
+        let t = Template { fees: None, ..t };
+        assert_eq!(reward(&t), "3.12583360 BTC (fees unknown)");
     }
 
     #[test]

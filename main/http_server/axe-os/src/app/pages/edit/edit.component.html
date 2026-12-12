@@ -373,6 +373,15 @@
                                 </button>
                             </div>
                         </div>
+                        <div class="form-row" *ngIf="isGbt(0)">
+                            <label for="gbtBlockSize" class="form-label">{{ 'SETTINGS.GBT_BLOCK_SIZE' | translate }}:</label>
+                            <div class="form-control-wrapper">
+                                <nb-select id="gbtBlockSize" formControlName="gbtBlockSize">
+                                    <nb-option *ngFor="let o of gbtBlockSizes" [value]="o.kb">{{ o.key ? (o.key | translate) : o.size }} ({{ o.time }})</nb-option>
+                                </nb-select>
+                                <small>{{ 'SETTINGS.GBT_BLOCK_SIZE_HINT' | translate }}</small>
+                            </div>
+                        </div>
                         <ng-container *ngIf="form.controls['stratumProtocol'].value === 1">
                             <!-- Channel type selection hidden for now - set to false to re-enable -->
                             <ng-container *ngIf="false">
@@ -490,6 +499,15 @@
                                 </button>
                             </div>
                         </div>
+                        <div class="form-row" *ngIf="isGbt(1)">
+                            <label for="fallbackGbtBlockSize" class="form-label">{{ 'SETTINGS.GBT_BLOCK_SIZE' | translate }}:</label>
+                            <div class="form-control-wrapper">
+                                <nb-select id="fallbackGbtBlockSize" formControlName="fallbackGbtBlockSize">
+                                    <nb-option *ngFor="let o of gbtBlockSizes" [value]="o.kb">{{ o.key ? (o.key | translate) : o.size }} ({{ o.time }})</nb-option>
+                                </nb-select>
+                                <small>{{ 'SETTINGS.GBT_BLOCK_SIZE_HINT' | translate }}</small>
+                            </div>
+                        </div>
                         <ng-container *ngIf="form.controls['fallbackStratumProtocol'].value === 1">
                             <!-- Channel type selection hidden for now - set to false to re-enable -->
                             <ng-container *ngIf="false">
@@ -578,15 +596,6 @@
                             <small>
                                 Calculated wrap-around time: <b>{{ wrapAroundTime | number:'1.2-2' }} s</b>
                             </small>
-                        </div>
-                    </div>
-                    <div class="form-row">
-                        <label for="gbtBlockSize" class="form-label">Solo Block Size (GBT):</label>
-                        <div class="form-control-wrapper">
-                            <nb-select id="gbtBlockSize" formControlName="gbtBlockSize">
-                                <nb-option *ngFor="let o of gbtBlockSizes" [value]="o.kb">{{ o.name }}</nb-option>
-                            </nb-select>
-                            <small>The most valuable transactions of the node's template up to this size. A found block is sent to the node faster when it is smaller (the time in brackets); an empty block carries no fees. From the next block on.</small>
                         </div>
                     </div>
                 </ng-container>

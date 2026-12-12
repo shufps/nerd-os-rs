@@ -87,6 +87,7 @@ page), or when it is already selected.
 | Port | the RPC port: 8332 (mainnet), 48332 (testnet4), 38332 (signet), 18443 (regtest) |
 | User | your payout address; a `.worker` suffix is ignored |
 | Password | `miner:<password>`, i.e. RPC user and password |
+| Block Size | the largest block the miner builds (default 512 kB), see [The block size](#the-block-size) |
 
 The payout address can be any address type of the Bitcoin networks: `bc1q…`,
 `bc1p…` (Taproot), `1…`, `3…`, and the `tb1…`, `bcrt1…`, `m…`, `n…`, `2…`
@@ -208,9 +209,9 @@ about **350 kB of block per second**: a full mainnet block of 1.75 MB took
 **50–250 ms** from the share to the node's answer. Once the node has the
 block, it relays it as a compact block, which hardly depends on its size.
 
-So the miner caps the block: *Solo Block Size (GBT)* in the Pro mode of the
-settings (a double click on the Danger Zone button) offers empty, 64 kB,
-256 kB, **512 kB (the default, ~1.6 s)**, 1 MB, 2 MB and the full template.
+So the miner caps the block: *Block Size* in the settings of the GBT pool
+(each pool has its own) offers empty, 64 kB, 256 kB, **512 kB (the
+default, ~1.6 s)**, 1 MB, 2 MB and the full template.
 The miner takes the template's transactions in the node's order, the most
 valuable first, and keeps each one that still fits and whose parents
 (`depends`) are kept. The coinbase gets the subsidy (`coinbasevalue` minus

@@ -870,7 +870,7 @@ impl gbt_client::Hooks for GbtLoop<'_> {
         now_us() / 1000
     }
     fn block_limit(&mut self) -> Option<usize> {
-        crate::config::cfg::gbt_block_limit()
+        crate::config::cfg::gbt_block_limit(self.c.t.pool)
     }
     fn sleep_ms(&mut self, ms: u32) {
         delay_ms(ms)

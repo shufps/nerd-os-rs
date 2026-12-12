@@ -28,6 +28,7 @@ export interface ISettingsV2Pool {
     coinbaseVerifyMode: number;
     coinbaseMaxFee: number;
     coinbaseVerifyForce: boolean;
+    gbtBlockSize?: number;
 }
 
 export interface ISettingsV2 {
@@ -61,7 +62,6 @@ export interface ISettingsV2 {
     stratumKeep: number;
     jobInterval: number;
     stratumDifficulty: number;
-    gbtBlockSize?: number;
     pools: ISettingsV2Pool[];
 
     // Fan / thermal

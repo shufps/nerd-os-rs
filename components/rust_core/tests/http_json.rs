@@ -571,6 +571,7 @@ fn v2_settings() {
             coinbase_verify_mode: r.below(3) as u16,
             coinbase_max_fee: r.next() as u16,
             coinbase_verify_force: r.bool(),
+            gbt_block_size: 4000,
         };
         let pools = [pool(&mut r), pool(&mut r)];
         let mut s = V2Settings {
@@ -598,7 +599,6 @@ fn v2_settings() {
             stratum_keep: r.bool(),
             job_interval: r.below(2000) as c_int,
             stratum_difficulty: r.next() as u32,
-            gbt_block_size: 4000,
             pools,
             pid_available: r.bool(),
             fan_count: r.below(3) as c_int,

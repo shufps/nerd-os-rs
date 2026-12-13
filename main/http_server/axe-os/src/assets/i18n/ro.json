@@ -501,7 +501,7 @@
     "CUSTOM_MEMPOOL": "Endpoint Mempool personalizat",
     "MEMPOOL_URL": "URL Mempool",
     "NTP_DHCP": "Folosește serverul de timp anunțat de router (DHCP)",
-    "NTP_DHCP_HINT": "Oprit: serverul public pool.ntp.org. Pornit: serverul de timp anunțat de router, deci niciun server public nu este interogat (pool.ntp.org dacă routerul nu anunță niciunul). Se aplică după o repornire."
+    "NTP_DHCP_HINT": "Dacă este pornit, folosește serverul de timp al routerului, altfel pool.ntp.org."
   },
   "WARNINGS": {
     "UNSAFE_SETTINGS": "⚠️ Avertisment: Salvare setări nesigure ⚠️",

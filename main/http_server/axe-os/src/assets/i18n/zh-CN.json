@@ -499,7 +499,7 @@
     "CUSTOM_MEMPOOL": "自定义 Mempool 端点",
     "MEMPOOL_URL": "Mempool URL",
     "NTP_DHCP": "使用路由器通过 DHCP 提供的时间服务器",
-    "NTP_DHCP_HINT": "关闭：使用公共 pool.ntp.org。开启：使用路由器提供的时间服务器，不会访问公共时间服务器（若路由器未提供则使用 pool.ntp.org）。重启后生效。"
+    "NTP_DHCP_HINT": "开启时使用路由器提供的时间服务器，否则使用 pool.ntp.org。"
   },
   "WARNINGS": {
     "UNSAFE_SETTINGS": "⚠️ 警告：正在保存不安全设置 ⚠️",

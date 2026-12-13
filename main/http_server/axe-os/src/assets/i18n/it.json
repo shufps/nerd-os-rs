@@ -501,7 +501,7 @@
     "CUSTOM_MEMPOOL": "Endpoint Mempool personalizzato",
     "MEMPOOL_URL": "URL Mempool",
     "NTP_DHCP": "Usa il server dell'ora annunciato dal router (DHCP)",
-    "NTP_DHCP_HINT": "Disattivato: il pubblico pool.ntp.org. Attivato: il server dell'ora annunciato dal router, quindi nessun server pubblico viene interrogato (pool.ntp.org se il router non ne annuncia nessuno). Ha effetto dopo un riavvio."
+    "NTP_DHCP_HINT": "Se attivo, usa il server dell'ora del router, altrimenti pool.ntp.org."
   },
   "WARNINGS": {
     "UNSAFE_SETTINGS": "⚠️ Avvertenza: Salvataggio impostazioni non sicure ⚠️",

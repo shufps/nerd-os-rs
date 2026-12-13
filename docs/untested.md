@@ -134,6 +134,15 @@ Still to test:
 - the NerdQAxe+ (BM1368 chain);
 - pause on a CAN master with active slaves.
 
+## NTP server (#169)
+
+Tested on a Q1373 (2026-12-13) with a FRITZ!Box that announces itself as
+NTP server via DHCP: without a setting the miner synchronized with
+192.168.0.1 (from DHCP); with `ptbtime1.ptb.de` set it used that one; the
+field cleared in the web UI, it used the router again. Not tested: a
+router that announces no NTP server (then de.pool.ntp.org and pool.ntp.org
+as before), and a DHCP renewal that changes the server while running.
+
 ## No regulator faults while shut down
 
 A shut-down miner no longer checks its regulator, as during a pause, so

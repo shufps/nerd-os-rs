@@ -499,7 +499,9 @@
     "AUTO_SCREEN_OFF_TIMEOUT": "Wyłącz ekran po (sekundach)",
     "STRATUM_KEEPALIVE": "Włącz TCP Keepalive Stratum",
     "CUSTOM_MEMPOOL": "Własny endpoint Mempool",
-    "MEMPOOL_URL": "URL Mempool"
+    "MEMPOOL_URL": "URL Mempool",
+    "NTP_SERVER": "Serwer NTP",
+    "NTP_SERVER_HINT": "Puste: serwer czasu ogłaszany przez router (DHCP), w przeciwnym razie pool.ntp.org. Z serwerem tutaj lub z routera żaden publiczny serwer czasu nie jest odpytywany. Działa po ponownym uruchomieniu."
   },
   "WARNINGS": {
     "UNSAFE_SETTINGS": "⚠️ Ostrzeżenie: Zapisywanie niebezpiecznych ustawień ⚠️",

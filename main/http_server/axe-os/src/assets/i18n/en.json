@@ -501,7 +501,9 @@
     "AUTO_SCREEN_OFF_TIMEOUT": "Screen off after (seconds)",
     "STRATUM_KEEPALIVE": "Enable Stratum TCP Keepalive",
     "CUSTOM_MEMPOOL": "Custom Mempool endpoint",
-    "MEMPOOL_URL": "Mempool URL"
+    "MEMPOOL_URL": "Mempool URL",
+    "NTP_SERVER": "NTP Server",
+    "NTP_SERVER_HINT": "Empty: the time server your router announces (DHCP), else pool.ntp.org. With a server here or from the router, no public time server is asked. Takes effect after a restart."
   },
   "WARNINGS": {
     "UNSAFE_SETTINGS": "⚠️ Warning: Saving Unsafe Settings ⚠️",

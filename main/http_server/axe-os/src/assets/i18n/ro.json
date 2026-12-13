@@ -499,7 +499,9 @@
     "AUTO_SCREEN_OFF_TIMEOUT": "Oprire ecran după (secunde)",
     "STRATUM_KEEPALIVE": "Activează TCP Keepalive Stratum",
     "CUSTOM_MEMPOOL": "Endpoint Mempool personalizat",
-    "MEMPOOL_URL": "URL Mempool"
+    "MEMPOOL_URL": "URL Mempool",
+    "NTP_SERVER": "Server NTP",
+    "NTP_SERVER_HINT": "Gol: serverul de timp anunțat de router (DHCP), altfel pool.ntp.org. Cu un server aici sau de la router nu este interogat niciun server de timp public. Se aplică după o repornire."
   },
   "WARNINGS": {
     "UNSAFE_SETTINGS": "⚠️ Avertisment: Salvare setări nesigure ⚠️",

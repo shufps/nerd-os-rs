@@ -298,6 +298,7 @@ Full device configuration. Used by the Settings page.
 
   "mempoolCustom": false,
   "mempoolUrl": "",
+  "ntpServer": "",
 
   "flipScreen": 0,
   "invertScreen": 0,
@@ -313,6 +314,7 @@ Fields that are easy to miss:
 - `pools[].sv2RequireAuth`: refuse to connect to the pool unless the server certificate is verified against `sv2AuthorityPubkey` (Stratum V2). With no key set, the miner does not connect.
 - `pools[].gbtBlockSize`: solo mining (GBT) with this pool: the largest block in kB of transactions, the most valuable first; 0: empty blocks, 4000: the whole template (default 512). From the next block on.
 - `pidUseMax`: the PID loop follows the highest of the ASIC and voltage regulator temperatures. Only present on boards that support it.
+- `ntpServer`: the NTP server (hostname or IP); empty: the one the router announces via DHCP, else de.pool.ntp.org/pool.ntp.org. With a server set here or announced by the router, no public time server is asked. Read at boot (takes effect after a restart).
 - `mempoolCustom` / `mempoolUrl`: use a custom mempool endpoint (`mempoolUrl`) instead of the default mempool.space.
 - `autoScreenOffTimeout`: seconds until the screen turns off when `autoScreenOff` is enabled. Values from 5 to 3600 are accepted on `PATCH`, anything else is ignored.
 

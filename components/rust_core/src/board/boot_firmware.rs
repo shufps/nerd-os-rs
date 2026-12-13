@@ -416,6 +416,7 @@ impl Hooks for Firmware {
         crate::system::set_ssid(&ssid);
 
         crate::net::network::api::network_set_hook_preferred_changed(Some(on_preferred_changed));
+        crate::clock::accept_dhcp_server();
         let has_eth = crate::board::api::board_has_ethernet();
         check(
             crate::net::network::start(&ssid, &pass, &hostname, has_eth),

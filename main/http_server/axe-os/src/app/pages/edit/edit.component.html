@@ -662,6 +662,14 @@
                     </div>
                 </div>
                 <div class="form-row">
+                    <label for="ntpServer" class="form-label">{{ 'MISC.NTP_SERVER' | translate }}:</label>
+                    <div class="form-control-wrapper">
+                        <input nbInput id="ntpServer" type="text" formControlName="ntpServer"
+                               placeholder="pool.ntp.org" /><br />
+                        <small>{{ 'MISC.NTP_SERVER_HINT' | translate }}</small>
+                    </div>
+                </div>
+                <div class="form-row">
                     <label class="form-label">{{ 'SETTINGS.TIME_FORMAT' | translate }}:</label>
                     <div class="form-control-wrapper">
                         <nb-select formControlName="timeFormat" placeholder="{{ 'SETTINGS.TIME_FORMAT' | translate }}">

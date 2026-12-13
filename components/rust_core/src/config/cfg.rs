@@ -38,6 +38,10 @@ pub fn wifi_ssid() -> CString {
 pub fn hostname() -> CString {
     s(b"hostname", k::LWIP_LOCAL_HOSTNAME)
 }
+/// The NTP server set in the settings (empty: the router's or the default).
+pub fn ntp_server() -> CString {
+    s(b"ntp_server", "")
+}
 pub fn stratum_url(i: usize) -> CString {
     if i == 0 {
         s(b"stratumurl", k::STRATUM_URL)

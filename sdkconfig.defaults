@@ -69,6 +69,10 @@ CONFIG_LWIP_TCP_WND_DEFAULT=32768
 # and a 32 KB send buffer: a found block (up to 4 MB as 8 MB of hex) goes to
 # the node at the speed of the round trips, 5.7 KB each with the default
 CONFIG_LWIP_TCP_SND_BUF_DEFAULT=32768
+# SNTP: the NTP server the router announces (DHCP option 42) if no server is
+# set in the settings, and room for the two default servers
+CONFIG_LWIP_DHCP_GET_NTP_SRV=y
+CONFIG_LWIP_SNTP_MAX_SERVERS=2
 CONFIG_LWIP_TCP_RECVMBOX_SIZE=32
 
 CONFIG_I2C_ISR_IRAM_SAFE=y

@@ -127,6 +127,7 @@ pub fn apply(w: &Write, applied: &mut Applied, pid_use_max: bool, s: &mut impl S
         ShowBlockFound => s.set_u16(b"block_found_en", b),
         HeartbeatHours => s.set_u16(b"alrt_hb_intv", u16v),
         GbtBlockSize => s.set_u16(pool(b"gbt_blk_kb", b"fb_gbt_blk_kb"), u16v),
+        NtpServer => s.set_str(b"ntp_server", text),
         // CAN node commands go to the node, not the config
         CanFrequency | CanVoltage | CanFan | CanDisplay => {}
         // coinbase verification: remember whether it changed, to re-run it

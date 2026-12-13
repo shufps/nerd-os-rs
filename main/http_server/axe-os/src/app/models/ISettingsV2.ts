@@ -68,6 +68,7 @@ export interface ISettingsV2 {
     fans: ISettingsV2Fan[];
     invertFanPolarity: number;
     pidUseMax: boolean;
+    ntpServer?: string;
 
     // Network
     hostname: string;

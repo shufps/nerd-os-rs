@@ -257,15 +257,59 @@ another moment.
 
 So the miner caps the block: *Block Size* in the settings of the GBT pool
 (each pool has its own) offers empty, 64 kB, 256 kB, **512 kB (the
-default, ~1.6 s)**, 1 MB, 2 MB and the full template.
-The miner takes the template's transactions in the node's order, the most
-valuable first, and keeps each one that still fits and whose parents
-(`depends`) are kept. The coinbase gets the subsidy (`coinbasevalue` minus
-all fees) plus the fees of the transactions kept, and a witness commitment
-(BIP 141) the miner computes over them from their wtxids. A template with
-an unknown fee is refused. The size applies from the next block on. It does
-not shorten reading the template: the node's answer has the fields the
-miner needs after the transactions.
+default, ~1.6 s)**, 1 MB, 2 MB and the full template. The size counts the
+raw bytes of the transactions (with their witness data), in kB of 1,000
+bytes; header and coinbase add about 200 bytes. It applies from the next
+block on. It does not shorten reading the template: the node's answer has
+the fields the miner needs after the transactions.
+
+### How a smaller block is built from the template
+
+The node builds its template for a full block and does not take a size
+from the miner, so the miner cuts the block down itself, while it reads
+the template:
+
+1. **The order is the node's.** Bitcoin Core fills a template by fee rate:
+   it takes the transaction, or the group of a transaction with its
+   unconfirmed parents, that pays the most per byte, then the next one. The
+   list is therefore roughly ordered by fee per byte, and a parent always
+   comes before its children. Each transaction names its parents in the template by
+   their position (`depends`).
+2. **One pass, keep or drop.** The parser goes through the transactions as
+   they arrive. When one is complete, it is kept if it still fits into the
+   size *and* all its parents were kept; otherwise its data is dropped at
+   once. The pass does not stop at the first transaction that does not
+   fit: a large one is skipped, and smaller ones after it can still fill
+   the block. A child whose parent was dropped is dropped too, since a
+   block may not contain a transaction without the one it spends from.
+3. **The coinbase value.** `coinbasevalue` is the subsidy plus the fees of
+   *all* transactions of the template. The miner adds up every fee while
+   reading, so the subsidy is `coinbasevalue` minus that sum, and the
+   coinbase pays the subsidy plus the fees of the transactions kept. If
+   the node does not know a fee (BIP 22 allows that), the subsidy cannot
+   be worked out, and the template is refused.
+4. **The merkle root** is built from the IDs of the transactions kept,
+   as for any block.
+5. **The witness commitment.** The node's `default_witness_commitment`
+   covers all its transactions, so it is wrong for a smaller block. The
+   miner builds it the way BIP 141 defines it: a second merkle tree over
+   the wtxids (the IDs including the witness data) of the transactions
+   kept, with zero in the coinbase's place, then the double SHA-256 of
+   that root and 32 zero bytes, the "witness reserved value" that the
+   coinbase carries as its witness. The result goes into an output script
+   `OP_RETURN aa21a9ed <32 bytes>`.
+
+An example with three transactions: A (12 bytes, fee 100), B (10 bytes,
+fee 50, spends from A) and C (3 bytes, fee 7). With room for 11 bytes, A
+does not fit, B is dropped with it, and C fits: the block has C, and the
+coinbase the subsidy plus 7. With room for 22 bytes, A and B fit, C no
+longer does: plus 150. These are cases of the firmware's tests.
+
+The order makes the cut cheap in value: the first transactions pay the
+most per byte, so a small block keeps the bulk of the fees. A smaller
+block of a valid template stays valid in every other respect as well, it
+only has fewer transactions: its weight and its signature operations can
+only be lower.
 
 ### What an empty block looks like
 

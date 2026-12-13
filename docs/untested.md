@@ -134,6 +134,16 @@ Still to test:
 - the NerdQAxe+ (BM1368 chain);
 - pause on a CAN master with active slaves.
 
+## No regulator faults while shut down
+
+A shut-down miner no longer checks its regulator, as during a pause, so
+pulling the 12 V supply afterwards gives no PSU fault banner. Tested on a
+Q1373 (2026-12-13): shut down through the API, two minutes without a board
+error, the dashboard showing only "Miner has been shut down.", the restart
+mining again. Not tested: the 12 V actually pulled after the shutdown
+(the case behind it, seen on a Q1373 with an older firmware); covered by a
+unit test only. Needs someone at the miner.
+
 ## Frequency ramp in its own task
 
 The ASIC frequency ramp (`mining/asic/ramp.rs`) runs in its own task with only the UART; the chain's init no longer ramps, and the power task only sets the target, so the fan control and the overheat check keep running during a ramp. A lower core voltage waits until the frequency has come down. Tested by Claude on the Q1373 (2026-11-28): boot and two pause/resume cycles (the init holds the locks ~1–3 s instead of ~8–13 s, the fans followed the rising load during the ramp, the slowest API answer during a resume was 3.1 s), lowering 1010 mV / 425 MHz to 1000 mV / 400 MHz (the voltage after the ramp down) and back (the voltage before the ramp up).

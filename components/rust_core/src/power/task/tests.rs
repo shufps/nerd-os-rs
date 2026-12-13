@@ -414,6 +414,18 @@ fn a_failed_resume_stays_paused() {
 }
 
 #[test]
+fn no_regulator_faults_in_shutdown() {
+    // shut down, then the 12 V pulled: the regulator reads as a PSU fault
+    let t = PowerTask::new(false);
+    let mut f = running();
+    f.shutdown = true;
+    f.fault = (3, 0xffff_ffff);
+    t.cycle(&mut f);
+    let l = f.take();
+    assert!(!l.iter().any(|s| s.starts_with("error")), "{l:?}");
+}
+
+#[test]
 fn no_pause_steps_in_shutdown() {
     let t = PowerTask::new(false);
     let mut f = running();

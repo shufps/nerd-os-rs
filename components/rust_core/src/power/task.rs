@@ -261,8 +261,8 @@ impl PowerTask {
             f(vr_temp_int)
         );
         env.influx_pwr([vin, iin, pin, vout, iout, pout]);
-        // (paused: the regulator is off on purpose; its faults are cleared
-        // on resume)
+        // (paused or shut down: the regulator is off on purpose; its faults
+        // are cleared on resume)
         let (error, status) = if powered {
             env.fault()
         } else {
@@ -285,7 +285,8 @@ impl PowerTask {
         store(&self.out.power, pin);
     }
 
-    /// One step of pause/resume; false while the chain is off for a pause.
+    /// One step of pause/resume; false while the chain is off for a pause
+    /// or a shutdown.
     ///
     /// Running → Pausing: the gate closes. Pausing → Paused: once every
     /// mining task is parked, the chain is switched off. Paused → Resuming
@@ -298,8 +299,11 @@ impl PowerTask {
         if let Some(r) = env.take_mining_request() {
             last.pause.wish = Some(r);
         }
+        // shut down: the chain stays off until the restart, its regulator
+        // as unchecked as in a pause (a 12 V supply pulled after a
+        // shutdown is no fault)
         if env.is_shutdown() {
-            return last.pause.state != MiningState::Paused;
+            return false;
         }
         let now = env.now_us();
         let p = &mut last.pause;

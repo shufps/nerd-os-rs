@@ -241,8 +241,11 @@ valid:
 | 512 kB, 1,300–2,300 transactions | 1.50–1.61 s | 1.56–1.89 s | 83,360 sat |
 | full template, 1.75 MB, 4,870–4,941 transactions | 4.88–5.18 s | 5.3 s | 171,168 sat |
 
-The node's own check took under 1 ms for an empty block and up to 32 ms
-for a full one. The spread of the small blocks (50 to 250 ms) most likely
+Over LAN (the W5500 Ethernet of the Q1373, its SPI bus at 20 MHz) a full
+block of 1.63 MB took 5.2–5.3 s, the same as over Wi-Fi, and a template
+19–20 s: the limit is the ESP32 itself (hex encoding, TCP stack), not the
+link. The node's own check took under 1 ms for an empty block and up to
+32 ms for a full one. The spread of the small blocks (50 to 250 ms) most likely
 comes from the Wi-Fi power saving, in which the ESP32 sleeps between the
 access point's beacons; we have not measured that separately.
 

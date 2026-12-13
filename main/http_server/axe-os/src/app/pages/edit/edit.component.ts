@@ -93,7 +93,7 @@ export class EditComponent implements OnInit {
     'flipScreen',
     'invertScreen',
     'hostname',
-    'ntpServer',
+    'ntpDhcp',
     'ssid',
     'wifiPass',
     'invertFanPolarity',
@@ -226,7 +226,7 @@ export class EditComponent implements OnInit {
           ]],
           customMempoolEnabled: [!!info.mempoolCustom],
           mempoolUrl: [info.mempoolUrl || 'https://mempool.space'],
-          ntpServer: [info.ntpServer ?? ''],
+          ntpDhcp: [!!info.ntpDhcp],
           timeFormat: [this.localStorageService.getItem('timeFormat') || '24h'],
           stratumURL: [info.pools[0].url, [
             Validators.required,
@@ -522,7 +522,7 @@ export class EditComponent implements OnInit {
       // Mempool
       mempoolCustom: !!f.customMempoolEnabled,
       mempoolUrl: f.customMempoolEnabled ? f.mempoolUrl : '',
-      ntpServer: (f.ntpServer ?? '').trim(),
+      ntpDhcp: !!f.ntpDhcp,
       // Display
       flipScreen: !!f.flipScreen,
       invertScreen: !!f.invertScreen,

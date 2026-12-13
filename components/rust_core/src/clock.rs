@@ -4,9 +4,9 @@
 //! the time counts as synchronized after the first update and when it is
 //! past 2024-08-06.
 //!
-//! The NTP server: the one set in the settings, else the one the router
-//! announces via DHCP (option 42), else de.pool.ntp.org and pool.ntp.org.
-//! With a local server the public pool is not asked at all.
+//! The NTP server: the one the router announces via DHCP (option 42) if
+//! that is switched on in the settings, else de.pool.ntp.org and
+//! pool.ntp.org. With the router's server the public pool is not asked.
 
 use core::ffi::CStr;
 #[cfg(not(target_os = "espidf"))]
@@ -95,11 +95,11 @@ unsafe extern "C" fn on_sync(_: *mut Timeval) {
     SYNCED.store(true, Ordering::Release);
 }
 
-/// Before the network starts: accept an NTP server from DHCP, unless one
-/// is set in the settings (lwIP takes it from the DHCP answer only if this
-/// was set before).
+/// Before the network starts: accept an NTP server from DHCP if that is
+/// switched on (lwIP takes it from the DHCP answer only if this was set
+/// before).
 pub fn accept_dhcp_server() {
-    if crate::config::cfg::ntp_server().is_empty() {
+    if crate::config::cfg::ntp_dhcp() {
         // SAFETY: only sets lwIP's flag for the DHCP client
         unsafe { sys::esp_sntp_servermode_dhcp(true) };
     }
@@ -132,22 +132,12 @@ fn set_server(text: String) {
 pub fn start() {
     crate::idf::idf_const!(OPMODE_POLL: u32 = esp_sntp_operatingmode_t_ESP_SNTP_OPMODE_POLL, 0);
     crate::idf::idf_const!(SYNC_MODE_IMMED: u32 = sntp_sync_mode_t_SNTP_SYNC_MODE_IMMED, 0);
-    // SAFETY: the server names (static literals or the configured name, leaked
-    // once) and TZ strings are NUL-terminated and live for good (SNTP keeps the
-    // name pointers); `on_sync` is a valid extern "C" fn
+    // SAFETY: the server names and TZ strings are static NUL-terminated literals
+    // (SNTP keeps the name pointers) and `on_sync` is a valid extern "C" fn
     unsafe {
         sys::esp_sntp_setoperatingmode(OPMODE_POLL);
         // the server names are kept as pointers: static strings
-        let configured = crate::config::cfg::ntp_server();
-        if !configured.is_empty() {
-            sys::esp_sntp_servermode_dhcp(false);
-            let name: &'static CStr = Box::leak(configured.into_boxed_c_str());
-            sys::esp_sntp_setservername(0, name.as_ptr());
-            set_server(format!(
-                "NTP server {} from the settings",
-                name.to_string_lossy()
-            ));
-        } else if let Some(ip) = dhcp_server() {
+        if let Some(ip) = dhcp_server() {
             set_server(format!("NTP server {ip} from DHCP"));
         } else {
             sys::esp_sntp_setservername(0, c"de.pool.ntp.org".as_ptr());

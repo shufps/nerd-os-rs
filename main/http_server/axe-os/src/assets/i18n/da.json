@@ -498,8 +498,8 @@
     "STRATUM_KEEPALIVE": "Aktivér stratum TCP-keepalive",
     "CUSTOM_MEMPOOL": "Brugerdefineret mempool-endpoint",
     "MEMPOOL_URL": "Mempool-URL",
-    "NTP_SERVER": "NTP-server",
-    "NTP_SERVER_HINT": "Tom: den tidsserver, din router angiver (DHCP), ellers pool.ntp.org. Med en server her eller fra routeren spørges ingen offentlig tidsserver. Træder i kraft efter en genstart."
+    "NTP_DHCP": "Brug tidsserveren, som routeren angiver (DHCP)",
+    "NTP_DHCP_HINT": "Fra: den offentlige pool.ntp.org. Til: den tidsserver, din router angiver, så ingen offentlig tidsserver spørges (pool.ntp.org, hvis routeren ikke angiver nogen). Træder i kraft efter en genstart."
   },
   "WARNINGS": {
     "UNSAFE_SETTINGS": "⚠️ Advarsel: Du gemmer usikre indstillinger ⚠️",

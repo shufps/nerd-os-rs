@@ -661,13 +661,9 @@
                                placeholder="https://mempool.mynode.local" />
                     </div>
                 </div>
-                <div class="form-row">
-                    <label for="ntpServer" class="form-label">{{ 'MISC.NTP_SERVER' | translate }}:</label>
-                    <div class="form-control-wrapper">
-                        <input nbInput id="ntpServer" type="text" formControlName="ntpServer"
-                               placeholder="pool.ntp.org" /><br />
-                        <small>{{ 'MISC.NTP_SERVER_HINT' | translate }}</small>
-                    </div>
+                <div class="form-row" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+                    <nb-checkbox formControlName="ntpDhcp">{{ 'MISC.NTP_DHCP' | translate }}</nb-checkbox>
+                    <small>{{ 'MISC.NTP_DHCP_HINT' | translate }}</small>
                 </div>
                 <div class="form-row">
                     <label class="form-label">{{ 'SETTINGS.TIME_FORMAT' | translate }}:</label>

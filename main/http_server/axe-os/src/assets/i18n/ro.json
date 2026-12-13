@@ -500,8 +500,8 @@
     "STRATUM_KEEPALIVE": "Activează TCP Keepalive Stratum",
     "CUSTOM_MEMPOOL": "Endpoint Mempool personalizat",
     "MEMPOOL_URL": "URL Mempool",
-    "NTP_SERVER": "Server NTP",
-    "NTP_SERVER_HINT": "Gol: serverul de timp anunțat de router (DHCP), altfel pool.ntp.org. Cu un server aici sau de la router nu este interogat niciun server de timp public. Se aplică după o repornire."
+    "NTP_DHCP": "Folosește serverul de timp anunțat de router (DHCP)",
+    "NTP_DHCP_HINT": "Oprit: serverul public pool.ntp.org. Pornit: serverul de timp anunțat de router, deci niciun server public nu este interogat (pool.ntp.org dacă routerul nu anunță niciunul). Se aplică după o repornire."
   },
   "WARNINGS": {
     "UNSAFE_SETTINGS": "⚠️ Avertisment: Salvare setări nesigure ⚠️",

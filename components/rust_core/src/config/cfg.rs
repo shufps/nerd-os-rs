@@ -38,9 +38,9 @@ pub fn wifi_ssid() -> CString {
 pub fn hostname() -> CString {
     s(b"hostname", k::LWIP_LOCAL_HOSTNAME)
 }
-/// The NTP server set in the settings (empty: the router's or the default).
-pub fn ntp_server() -> CString {
-    s(b"ntp_server", "")
+/// Use the NTP server the router announces via DHCP (opt-in).
+pub fn ntp_dhcp() -> bool {
+    flag(b"ntp_dhcp", 0)
 }
 pub fn stratum_url(i: usize) -> CString {
     if i == 0 {

@@ -610,7 +610,7 @@ fn v2_settings() {
             ssid: pick(&mut r),
             mempool_custom: r.bool(),
             mempool_url: pick(&mut r),
-            ntp_server: None,
+            ntp_dhcp: false,
             flip_screen: r.bool(),
             invert_screen: r.bool(),
             auto_screen_off: r.bool(),

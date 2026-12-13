@@ -87,7 +87,7 @@ pub enum Setting {
     HeartbeatHours = 65,
     DiscordHardwareFault = 66,
     GbtBlockSize = 67,
-    NtpServer = 68,
+    NtpDhcp = 68,
 }
 
 /// A value for a setter: numbers and bools as `num`, strings as `text`

@@ -136,12 +136,14 @@ Still to test:
 
 ## NTP server (#169)
 
-Tested on a Q1373 (2026-12-13) with a FRITZ!Box that announces itself as
-NTP server via DHCP: without a setting the miner synchronized with
-192.168.0.1 (from DHCP); with `ptbtime1.ptb.de` set it used that one; the
-field cleared in the web UI, it used the router again. Not tested: a
-router that announces no NTP server (then de.pool.ntp.org and pool.ntp.org
-as before), and a DHCP renewal that changes the server while running.
+The router's NTP server (DHCP) is opt-in (`ntpDhcp`, off by default), so
+the public pool stays the default. Tested on a Q1373 (2026-12-13) with a
+FRITZ!Box that announces itself as NTP server via DHCP, the checkbox set in
+the web UI each time: off (the default) de.pool.ntp.org/pool.ntp.org, on
+192.168.0.1 from DHCP, off again the public pool.
+Not tested: a router that announces no NTP server with the checkbox on
+(then the public pool), and a DHCP renewal that changes the server while
+running.
 
 ## No regulator faults while shut down
 

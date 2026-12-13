@@ -73,6 +73,12 @@ Tested with the user on the Q1370 (2026-11-27), WiFi router restarted: beacon ti
 Tested with the user on the NerdAxe (2026-11-24), after a factory update from GitHub with `keep_config=false` (NVS erased, AP up): the portal screen, the captive portal opening on a phone, the WiFi scan in the portal, the WiFi saved through the portal.
 
 Still to test:
+- the W5500 at 20 MHz SPI (was 2 MHz) on the NerdQAxe++ LAN plug-in module,
+  whose hardware differs from the Q1373's. On the Q1373 (2026-12-13) it ran
+  without errors: LAN up after two reboots, four full blocks (1.63 MB) to
+  the node in 5.2–5.3 s instead of 19–22 s, templates read in 19–20 s
+  instead of 32–38 s. Needs the module: link up, DHCP, a few minutes of
+  mining and the web UI over LAN, the log free of `w5500` errors.
 - an ETH init failure (cleanup path). Since the soundness fixes it tears down
   in the IDF order (glue, netif, driver, PHY/MAC) and leaks MAC/PHY instead of
   freeing them when the driver refuses to uninstall. Needs a W5500 that fails

@@ -77,9 +77,7 @@ In the pool settings, choose the protocol **"Bitcoin Core (solo,
 getblocktemplate, experimental)"**. It can be the primary or the fallback
 pool, and it can run in dual-pool mode next to a regular pool.
 
-The option is still marked experimental. It only shows in the protocol list
-while the Danger Zone is on (the warning triangle at the top of the settings
-page), or when it is already selected.
+The option is still marked experimental.
 
 | Field | Value |
 |---|---|

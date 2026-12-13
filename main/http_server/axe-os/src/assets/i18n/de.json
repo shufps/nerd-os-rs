@@ -503,7 +503,7 @@
     "CUSTOM_MEMPOOL": "Eigener Mempool-Endpunkt",
     "MEMPOOL_URL": "Mempool-URL",
     "NTP_DHCP": "Zeitserver des Routers verwenden (DHCP)",
-    "NTP_DHCP_HINT": "Wenn an, wird der Zeitserver des Routers verwendet, sonst pool.ntp.org."
+    "NTP_DHCP_HINT": "Standard: pool.ntp.org."
   },
   "WARNINGS": {
     "UNSAFE_SETTINGS": "⚠️ Warnung: Speichern unsicherer Einstellungen ⚠️",

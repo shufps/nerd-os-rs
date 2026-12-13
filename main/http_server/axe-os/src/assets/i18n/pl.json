@@ -501,7 +501,7 @@
     "CUSTOM_MEMPOOL": "Własny endpoint Mempool",
     "MEMPOOL_URL": "URL Mempool",
     "NTP_DHCP": "Użyj serwera czasu ogłaszanego przez router (DHCP)",
-    "NTP_DHCP_HINT": "Gdy włączone, używa serwera czasu routera, w przeciwnym razie pool.ntp.org."
+    "NTP_DHCP_HINT": "Domyślnie: pool.ntp.org."
   },
   "WARNINGS": {
     "UNSAFE_SETTINGS": "⚠️ Ostrzeżenie: Zapisywanie niebezpiecznych ustawień ⚠️",

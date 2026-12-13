@@ -499,7 +499,7 @@
     "CUSTOM_MEMPOOL": "Brugerdefineret mempool-endpoint",
     "MEMPOOL_URL": "Mempool-URL",
     "NTP_DHCP": "Brug tidsserveren, som routeren angiver (DHCP)",
-    "NTP_DHCP_HINT": "Når slået til, bruges routerens tidsserver, ellers pool.ntp.org."
+    "NTP_DHCP_HINT": "Standard: pool.ntp.org."
   },
   "WARNINGS": {
     "UNSAFE_SETTINGS": "⚠️ Advarsel: Du gemmer usikre indstillinger ⚠️",

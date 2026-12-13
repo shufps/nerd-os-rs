@@ -66,6 +66,9 @@ CONFIG_LWIP_STATS=y
 # a 32 KB TCP receive window (the buffers are in PSRAM): solo mining reads
 # 4 MB templates from a node
 CONFIG_LWIP_TCP_WND_DEFAULT=32768
+# and a 32 KB send buffer: a found block (up to 4 MB as 8 MB of hex) goes to
+# the node at the speed of the round trips, 5.7 KB each with the default
+CONFIG_LWIP_TCP_SND_BUF_DEFAULT=32768
 CONFIG_LWIP_TCP_RECVMBOX_SIZE=32
 
 CONFIG_I2C_ISR_IRAM_SAFE=y

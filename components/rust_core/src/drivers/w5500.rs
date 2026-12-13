@@ -87,13 +87,22 @@ mod sys {
         // an error code is returned if devices are still attached
         unsafe { raw::spi_bus_free(SPI_HOST) };
     }
-    /// The W5500 frame format at 2 MHz (mode 0).
-    fn device_config(cs: c_int, queue_size: c_int) -> raw::spi_device_interface_config_t {
+    /// The SPI clock of the register probe (slow, for robustness) and of the
+    /// Ethernet driver: at 2 MHz the bus carried ~175 kB/s, slower than
+    /// Wi-Fi; the W5500 takes up to 80 MHz.
+    const PROBE_HZ: c_int = 2_000_000;
+    const DRIVER_HZ: c_int = 20_000_000;
+    /// The W5500 frame format (mode 0).
+    fn device_config(
+        cs: c_int,
+        queue_size: c_int,
+        clock_speed_hz: c_int,
+    ) -> raw::spi_device_interface_config_t {
         raw::spi_device_interface_config_t {
             command_bits: 16,
             address_bits: 8,
             mode: 0,
-            clock_speed_hz: 2_000_000,
+            clock_speed_hz,
             spics_io_num: cs,
             queue_size,
             ..Default::default()
@@ -102,7 +111,7 @@ mod sys {
     /// One register access with a temporary device (read or write per the
     /// control byte).
     pub fn reg_access(cs: c_int, reg: u16, ctrl: u8, data: &mut u8) -> EspErr {
-        let cfg = device_config(cs, 1);
+        let cfg = device_config(cs, 1, PROBE_HZ);
         let mut dev = core::ptr::null_mut();
         // SAFETY: `cfg` and `dev` are live locals; the driver copies the config
         let e = unsafe { raw::spi_bus_add_device(SPI_HOST, &cfg, &mut dev) };
@@ -179,7 +188,7 @@ mod sys {
     /// `ETH_W5500_DEFAULT_CONFIG()` with the interrupt pin, else 1 ms
     /// polling (16 KB RX buffer: safe).
     pub fn mac_new(cs: c_int, irq: c_int) -> Option<Mac> {
-        let dev = device_config(cs, 20);
+        let dev = device_config(cs, 20, DRIVER_HZ);
         let w5500 = raw::eth_w5500_config_t {
             int_gpio_num: irq,
             poll_period_ms: if irq == GPIO_NC { 1 } else { 0 },

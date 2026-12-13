@@ -219,18 +219,20 @@ block wait for the next one.
 
 ### The block size
 
-A found block has to get from the miner to the node over Wi-Fi, as hex,
-before the node can pass it on; every second of that is a second in which
-someone else may find the block first (about 1/600 of the reward per
-second). Measured on a Q1373 through the proposal proxy, the upload runs at
-about **350 kB of block per second**: a full mainnet block of 1.75 MB took
-**4.9–5.2 s**, a block of 512 kB **1.5–1.6 s**, an empty block (188 bytes)
-**50–250 ms** from the share to the node's answer. Once the node has the
-block, it relays it as a compact block, which hardly depends on its size.
+A found block has to get from the miner to the node, as hex, before the
+node can pass it on; every second of that is a second in which someone
+else may find the block first (about 1/600 of the reward per second). The
+upload runs at about **490 kB of block per second over Wi-Fi** and
+**335 kB/s over LAN**: a full mainnet block of ~1.85 MB takes 3.5–3.9 s
+over Wi-Fi and 5.5 s over LAN, a block of 512 kB about 1.1 s and 1.6 s, an
+empty block (188 bytes) 50–250 ms from the share to the node's answer.
+Once the node has the block, it relays it as a compact block, which hardly
+depends on its size.
 
-All measurements, each block checked by a mainnet node through the
-proposal proxy (see [How we validated it](#how-we-validated-it)), all
-valid:
+The first series of measurements, on a Q1373 over Wi-Fi, still with lwIP's
+default TCP send buffer of 5.7 KB (~340 kB/s), each block checked by a
+mainnet node through the proposal proxy (see
+[How we validated it](#how-we-validated-it)), all valid:
 
 | Block | Upload (at the proxy) | Share to the node's answer (on the miner) | Fees (one of the blocks) |
 |---|---|---|---|
@@ -239,17 +241,21 @@ valid:
 | 512 kB, 1,300–2,300 transactions | 1.50–1.61 s | 1.56–1.89 s | 83,360 sat |
 | full template, 1.75 MB, 4,870–4,941 transactions | 4.88–5.18 s | 5.3 s | 171,168 sat |
 
-Over LAN (the W5500 Ethernet of the Q1373, its SPI bus at 20 MHz) a full
-block of 1.63 MB took 5.2–5.3 s, the same as over Wi-Fi, and a template
-19–20 s: the limit is the ESP32 itself (hex encoding, TCP stack), not the
-link. The node's own check took under 1 ms for an empty block and up to
+With a send buffer of 32 KB, the upload no longer waits for the ACKs every
+few KB: over Wi-Fi a full block of 1.83–1.89 MB then took **3.46–3.93 s**
+(~490 kB/s). Over LAN (the W5500 Ethernet of the Q1373 and of the
+NerdQAxe++ LAN module, its SPI bus at 20 MHz) a full block took 5.2–5.5 s
+(~335 kB/s) with either buffer: there the W5500 path is the limit, about a
+quarter of what the 20 MHz bus could carry. A template took 18–20 s over
+LAN. The node's own check took under 1 ms for an empty block and up to
 32 ms for a full one. The spread of the small blocks (50 to 250 ms) most likely
 comes from the Wi-Fi power saving, in which the ESP32 sleeps between the
 access point's beacons; we have not measured that separately.
 
 The numbers make the trade-off plain. The fees of the full block were
-0.05 % of its reward (171,168 sat against 3.125 BTC of subsidy); its
-5 seconds of upload cost about 0.8 % (5/600). The transactions are ordered
+0.05 % of its reward (171,168 sat against 3.125 BTC of subsidy); the 4 to
+5.5 seconds of uploading a full block cost about 0.7 to 0.9 % (4/600 to
+5.5/600). The transactions are ordered
 by value, so the first ones carry most of the fees: the 512 kB block, 30 %
 of the full size, had about half of them, and 64 kB still about a fifth
 (blocks of different templates, minutes apart). Fees change
@@ -258,7 +264,9 @@ another moment.
 
 So the miner caps the block: *Block Size* in the settings of the GBT pool
 (each pool has its own) offers empty, 64 kB, 256 kB, **512 kB (the
-default, ~1.6 s)**, 1 MB, 2 MB and the full template. The size counts the
+default)**, 1 MB, 2 MB and the full template. The times next to them in
+the settings are those of the first series, so on the safe side for both
+links. The size counts the
 raw bytes of the transactions (with their witness data), in kB of 1,000
 bytes; header and coinbase add about 200 bytes. It applies from the next
 block on. It does not shorten reading the template: the node's answer has
@@ -379,7 +387,7 @@ give the same result for every address type of every Bitcoin network.
 | Block template size | One template in memory, up to the largest possible block (~4 MB of transaction data, 8 MB of JSON). Tested with 3.67 MB. |
 | Time per template | 10–18 s on mainnet, 20 s for a maximally full block. Bridged by the empty block. |
 | Fees | A block found in the first seconds after a new block is empty (no fees). Transactions that arrive after a block are not in the miner's block until the next one. The block size (default 512 kB) keeps the most valuable transactions only. |
-| Block upload | About 350 kB/s over Wi-Fi: ~1.6 s for 512 kB, ~5 s for a full block. |
+| Block upload | About 490 kB/s over Wi-Fi, 335 kB/s over LAN: ~1.1 to 1.6 s for 512 kB, ~4 to 5.5 s for a full block. |
 | Networks | Bitcoin only: mainnet, testnet, signet, regtest. Other SHA-256 coins differ in more than the address format (subsidy, version bits, no SegWit) and are not supported. |
 | Node version | Bitcoin Core 29+ for the empty block and the instant block notice; older versions poll every 2 s and have no empty block. |
 | Transport | Plain HTTP. Use a restricted RPC user (see above) and keep the node in your LAN. |

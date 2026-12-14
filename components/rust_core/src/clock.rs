@@ -5,8 +5,9 @@
 //! past 2024-08-06.
 //!
 //! The NTP server: the one the router announces via DHCP (option 42) if
-//! that is switched on in the settings, else de.pool.ntp.org and
-//! pool.ntp.org. With the router's server the public pool is not asked.
+//! that is switched on in the settings, else pool.ntp.org and
+//! 1.pool.ntp.org (the NTP pool picks servers near the miner by DNS).
+//! With the router's server the public pool is not asked.
 
 use core::ffi::CStr;
 #[cfg(not(target_os = "espidf"))]
@@ -146,9 +147,9 @@ pub fn start() {
         if let Some(ip) = dhcp_server() {
             set_server(format!("{ip} (DHCP)"));
         } else {
-            sys::esp_sntp_setservername(0, c"de.pool.ntp.org".as_ptr());
-            sys::esp_sntp_setservername(1, c"pool.ntp.org".as_ptr());
-            set_server("de.pool.ntp.org, pool.ntp.org".into());
+            sys::esp_sntp_setservername(0, c"pool.ntp.org".as_ptr());
+            sys::esp_sntp_setservername(1, c"1.pool.ntp.org".as_ptr());
+            set_server("pool.ntp.org, 1.pool.ntp.org".into());
         }
         sys::sntp_set_sync_interval(6 * 60 * 60 * 1000);
         sys::sntp_set_sync_mode(SYNC_MODE_IMMED);

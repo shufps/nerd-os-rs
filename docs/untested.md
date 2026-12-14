@@ -139,7 +139,7 @@ Still to test:
 The router's NTP server (DHCP) is opt-in (`ntpDhcp`, off by default), so
 the public pool stays the default. Tested on a Q1373 (2026-12-13) with a
 FRITZ!Box that announces itself as NTP server via DHCP, the checkbox set in
-the web UI each time: off (the default) de.pool.ntp.org/pool.ntp.org, on
+the web UI each time: off (the default) pool.ntp.org/1.pool.ntp.org, on
 192.168.0.1 from DHCP, off again the public pool.
 Not tested: a router that announces no NTP server with the checkbox on
 (then the public pool), and a DHCP renewal that changes the server while

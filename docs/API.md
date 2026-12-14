@@ -54,7 +54,7 @@ Device info, network status and memory. Used by the System page (polled every 5s
     "wifiStatus": "SYSTEM.WIFI_CONNECTED",
     "wifiRSSI": -55,
     "ethernet": false,
-    "ntpServer": "de.pool.ntp.org, pool.ntp.org",
+    "ntpServer": "pool.ntp.org, 1.pool.ntp.org",
     "timeSynced": true
   },
   "memory": {
@@ -65,7 +65,7 @@ Device info, network status and memory. Used by the System page (polled every 5s
 ```
 
 - `network.ethernet`: connected via Ethernet (W5500); WiFi is stopped then, so `ssid` is only the stored setting and `wifiRSSI` its placeholder -90.
-- `network.ntpServer`: the NTP server in use: `de.pool.ntp.org, pool.ntp.org`, or e.g. `192.168.0.1 (DHCP)` with `ntpDhcp` on (see `GET /api/v2/settings`); empty while SNTP is not started (access point mode).
+- `network.ntpServer`: the NTP server in use: `pool.ntp.org, 1.pool.ntp.org`, or e.g. `192.168.0.1 (DHCP)` with `ntpDhcp` on (see `GET /api/v2/settings`); empty while SNTP is not started (access point mode).
 - `network.timeSynced`: the time has been synchronized.
 
 ---
@@ -321,7 +321,7 @@ Fields that are easy to miss:
 - `pools[].sv2RequireAuth`: refuse to connect to the pool unless the server certificate is verified against `sv2AuthorityPubkey` (Stratum V2). With no key set, the miner does not connect.
 - `pools[].gbtBlockSize`: solo mining (GBT) with this pool: the largest block in kB of transactions, the most valuable first; 0: empty blocks, 4000: the whole template (default 512). From the next block on.
 - `pidUseMax`: the PID loop follows the highest of the ASIC and voltage regulator temperatures. Only present on boards that support it.
-- `ntpDhcp`: use the NTP server the router announces via DHCP (option 42) instead of de.pool.ntp.org/pool.ntp.org; then no public time server is asked (the public pool only if the router announces none). Off by default. Read at boot (takes effect after a restart).
+- `ntpDhcp`: use the NTP server the router announces via DHCP (option 42) instead of pool.ntp.org/1.pool.ntp.org; then no public time server is asked (the public pool only if the router announces none). Off by default. Read at boot (takes effect after a restart).
 - `mempoolCustom` / `mempoolUrl`: use a custom mempool endpoint (`mempoolUrl`) instead of the default mempool.space.
 - `autoScreenOffTimeout`: seconds until the screen turns off when `autoScreenOff` is enabled. Values from 5 to 3600 are accepted on `PATCH`, anything else is ignored.
 

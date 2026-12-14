@@ -94,6 +94,14 @@ tests only; needs an access point with a 32-character SSID, and one set
 up with a 64-digit hex PSK (the miner given the PSK as its password):
 the miner connects to both, and a normal 8–63 character password still
 works.
+## Pool ping: no new session while the last one runs
+
+A ping round is skipped (logged, the statistics unchanged) while the
+pool's last ping session still runs, which other ICMP traffic can make
+it do; each such session held a task and a raw socket. Host tests only;
+needs a miner pinged by another host at ≥1 packet/s for an hour with the
+pool ping on: the free heap and the task list stay flat, and rounds are
+skipped only while the traffic lasts.
 
 ## Display screens in Rust
 

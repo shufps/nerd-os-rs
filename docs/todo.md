@@ -13,8 +13,13 @@ Small improvements noted while testing. When an entry is done, delete it.
   firmware has started gating updates behind a physical button press; it
   protects the firmware independently of OTP (anyone on the LAN can reach
   the update endpoints when OTP is off).
-  - A setting switches it on and off; saving a change to it needs a button
-    press on the device as well, so it cannot be switched off remotely.
+  - A switch on the Security page, next to OTP, turns it on and off. Like
+    setting up OTP, it has its own endpoint (e.g. `/api/v2/update-lock`,
+    as `/api/v2/otp` + `/api/v2/otp/status`): a request starts the change,
+    the display asks for the button, and the page shows "press the button
+    on the device" while it polls the status until the press or a timeout.
+    So the change cannot be made remotely, and no settings dialog blocks;
+    the setting is not part of `PATCH /api/v2/settings`.
   - When it is on, an update shows a screen on the display asking whether
     to install it (English only is fine), with a timeout that cancels.
   - Open: which updates it covers (firmware upload, web UI upload, the

@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v5
+      uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
     - name: Check pinned CA bundle and compromised certificate chains
       run: |
         python3 tools/test_ca_bundle.py
@@ -71,7 +71,7 @@ jobs:
 
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v5
+      uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       with:
         submodules: recursive
 
@@ -199,7 +199,7 @@ jobs:
 
     - name: Upload factory binary
       if: env.RELEASE_EXISTS == 'false' || inputs.enable_coredump
-      uses: actions/upload-artifact@v6
+      uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
       with:
         name: esp-miner-factory-${{ matrix.label }}-${{ env.VERSION_TAG }}${{ env.ARTIFACT_SUFFIX }}.bin
         path: esp-miner-factory-${{ matrix.label }}-${{ env.VERSION_TAG }}.bin
@@ -207,7 +207,7 @@ jobs:
 
     - name: Upload ELF for crash analysis
       if: inputs.enable_coredump
-      uses: actions/upload-artifact@v6
+      uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
       with:
         name: esp-miner-${{ matrix.label }}${{ env.ARTIFACT_SUFFIX }}.elf
         path: build/esp-miner-${{ matrix.label }}.elf
@@ -215,7 +215,7 @@ jobs:
 
     - name: Upload BIN firmware
       if: env.RELEASE_EXISTS == 'false' || inputs.enable_coredump
-      uses: actions/upload-artifact@v6
+      uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
       with:
         name: esp-miner-${{ matrix.label }}${{ env.ARTIFACT_SUFFIX }}.bin
         path: build/esp-miner-${{ matrix.label }}.bin
@@ -223,7 +223,7 @@ jobs:
 
     - name: Upload www.bin (only once)
       if: (env.RELEASE_EXISTS == 'false' || inputs.enable_coredump) && matrix.board == 'NERDQAXEPLUS'
-      uses: actions/upload-artifact@v6
+      uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
       with:
         name: www${{ env.ARTIFACT_SUFFIX }}.bin
         path: build/www.bin
@@ -262,7 +262,7 @@ jobs:
 
     - name: Upload to Existing Release
       if: env.RELEASE_EXISTS == 'true' && env.PUBLISH == 'true'
-      uses: softprops/action-gh-release@v1
+      uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
       with:
         files: ${{ env.files }}
         tag_name: ${{ env.VERSION_TAG }}
@@ -295,7 +295,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v5
+      uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
     - name: Add diagnostic build warning to release notes
       env:

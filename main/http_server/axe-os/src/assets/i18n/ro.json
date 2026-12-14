@@ -233,6 +233,7 @@
     "UPTIME": "Timp de funcționare",
     "LAST_RESET_REASON": "Ultimul motiv al resetării",
     "WIFI_STATUS": "Stare WiFi",
+    "LAN_STATUS": "Stare LAN",
     "VERSION": "Versiune",
     "RESTART": "Repornire",
     "FACTORY_RESET": "Resetare fabrică",

@@ -53,6 +53,7 @@ Device info, network status and memory. Used by the System page (polled every 5s
     "ipAddr": "192.168.1.42",
     "wifiStatus": "SYSTEM.WIFI_CONNECTED",
     "wifiRSSI": -55,
+    "ethernet": false,
     "ntpServer": "de.pool.ntp.org, pool.ntp.org",
     "timeSynced": true
   },
@@ -63,6 +64,7 @@ Device info, network status and memory. Used by the System page (polled every 5s
 }
 ```
 
+- `network.ethernet`: connected via Ethernet (W5500); WiFi is stopped then, so `ssid` is only the stored setting and `wifiRSSI` its placeholder -90.
 - `network.ntpServer`: the NTP server in use: `de.pool.ntp.org, pool.ntp.org`, or e.g. `192.168.0.1 (DHCP)` with `ntpDhcp` on (see `GET /api/v2/settings`); empty while SNTP is not started (access point mode).
 - `network.timeSynced`: the time has been synchronized.
 

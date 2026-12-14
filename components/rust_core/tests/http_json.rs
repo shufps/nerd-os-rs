@@ -468,6 +468,7 @@ fn v2_system_and_identify() {
             ip_addr: pick(&mut r),
             wifi_status: pick(&mut r),
             wifi_rssi: -(r.below(100) as c_int),
+            ethernet: false,
             ntp_server: None,
             time_synced: false,
             free_heap: r.u64() & 0xffff_ffff,

@@ -233,6 +233,7 @@
     "UPTIME": "Tempo di operatività",
     "LAST_RESET_REASON": "Ultimo motivo di reset",
     "WIFI_STATUS": "Stato WiFi",
+    "LAN_STATUS": "Stato LAN",
     "VERSION": "Versione",
     "RESTART": "Riavvia",
     "FACTORY_RESET": "Reset di fabbrica",

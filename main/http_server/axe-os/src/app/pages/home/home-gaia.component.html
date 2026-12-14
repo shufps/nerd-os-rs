@@ -357,10 +357,11 @@
               </span>
             </div>
             <div class="nerd-uptime__item" *ngIf="sysInfo$ | async as sys">
-              <span class="nerd-uptime__icon is-info"><nb-icon icon="wifi-outline"></nb-icon></span>
+              <span class="nerd-uptime__icon is-info"><nb-icon [icon]="sys.network.ethernet ? 'globe-2-outline' : 'wifi-outline'"></nb-icon></span>
               <span class="nerd-uptime__body">
                 <span class="nerd-uptime__value">{{ sys.network.wifiStatus || 'Connected' }}</span>
-                <span class="nerd-uptime__label">{{ sys.network.ssid }} · {{ sys.network.wifiRSSI }} dBm</span>
+                <span class="nerd-uptime__label" *ngIf="!sys.network.ethernet">{{ sys.network.ssid }} · {{ sys.network.wifiRSSI }} dBm</span>
+                <span class="nerd-uptime__label" *ngIf="sys.network.ethernet">{{ sys.network.ipAddr }}</span>
               </span>
             </div>
           </div>

@@ -231,6 +231,7 @@
     "UPTIME": "Oppetid",
     "LAST_RESET_REASON": "Årsag til seneste reset",
     "WIFI_STATUS": "WiFi-status",
+    "LAN_STATUS": "LAN-status",
     "VERSION": "Version",
     "RESTART": "Genstart",
     "FACTORY_RESET": "Fabriksnulstilling",

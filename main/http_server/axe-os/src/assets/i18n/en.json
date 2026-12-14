@@ -235,6 +235,7 @@
     "UPTIME": "Uptime",
     "LAST_RESET_REASON": "Last Reset Reason",
     "WIFI_STATUS": "WiFi Status",
+    "LAN_STATUS": "LAN Status",
     "VERSION": "Version",
     "RESTART": "Restart",
     "FACTORY_RESET": "Factory Reset",

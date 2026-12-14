@@ -235,6 +235,7 @@
     "UPTIME": "Betriebszeit",
     "LAST_RESET_REASON": "Letzter Reset-Grund",
     "WIFI_STATUS": "WiFi-Status",
+    "LAN_STATUS": "LAN-Status",
     "VERSION": "Version",
     "RESTART": "Neustart",
     "FACTORY_RESET": "Werksreset",

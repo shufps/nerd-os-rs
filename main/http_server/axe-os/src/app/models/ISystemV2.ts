@@ -5,6 +5,8 @@ export interface ISystemV2Network {
     ipAddr: string;
     wifiStatus: string;
     wifiRSSI: number;
+    /** connected via Ethernet: WiFi is stopped (no SSID or RSSI) */
+    ethernet?: boolean;
     /** the NTP server in use, e.g. "192.168.0.1 (DHCP)" (empty: not started) */
     ntpServer?: string;
     timeSynced?: boolean;

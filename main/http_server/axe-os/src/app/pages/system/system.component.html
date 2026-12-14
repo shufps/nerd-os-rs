@@ -53,11 +53,11 @@
           </td>
         </tr>
         <tr>
-          <td><b>{{ 'SYSTEM.WIFI_STATUS' | translate }}:</b></td>
+          <td><b>{{ (info.network.ethernet ? 'SYSTEM.LAN_STATUS' : 'SYSTEM.WIFI_STATUS') | translate }}:</b></td>
           <td>
             <span class="wifi-status-combined">
               {{ info.network.wifiStatus | translate }}
-              <span class="rssi-inline">
+              <span class="rssi-inline" *ngIf="!info.network.ethernet">
                 ({{ info.network.wifiRSSI }} dBm)
                 <div class="wifi-bars" [attr.title]="getRssiTooltip(info.network.wifiRSSI)">
                   <div class="bar" [class.active]="info.network.wifiRSSI > -85"></div>

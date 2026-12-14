@@ -231,6 +231,7 @@
     "UPTIME": "运行时间",
     "LAST_RESET_REASON": "上次重启原因",
     "WIFI_STATUS": "WiFi 状态",
+    "LAN_STATUS": "LAN 状态",
     "VERSION": "版本",
     "RESTART": "重启",
     "FACTORY_RESET": "恢复出厂设置",

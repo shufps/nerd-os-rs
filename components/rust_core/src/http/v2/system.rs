@@ -27,6 +27,8 @@ pub struct V2System {
     pub ip_addr: Option<CString>,
     pub wifi_status: Option<CString>,
     pub wifi_rssi: c_int,
+    /// the active interface is Ethernet (WiFi is stopped: no SSID or RSSI)
+    pub ethernet: bool,
     /// the NTP server in use (empty: not started) and whether the time is
     /// synchronized
     pub ntp_server: Option<CString>,
@@ -51,6 +53,7 @@ pub fn v2_system(s: &V2System) -> Json {
         .cstr("ipAddr", s.ip_addr.as_deref())
         .cstr("wifiStatus", s.wifi_status.as_deref())
         .int("wifiRSSI", s.wifi_rssi as i64)
+        .bool("ethernet", s.ethernet)
         .cstr("ntpServer", s.ntp_server.as_deref())
         .bool("timeSynced", s.time_synced);
     d.obj("network", net);
@@ -125,6 +128,7 @@ pub(crate) fn system(req: &mut Request) -> EspErr {
         ip_addr: Some(ip),
         wifi_status: Some(wifi_status),
         wifi_rssi: crate::net::network::wifi_rssi(),
+        ethernet: crate::net::network::preferred_ip().is_some_and(|(_, eth)| eth),
         ntp_server: CString::new(crate::clock::ntp_server()).ok(),
         time_synced: crate::clock::is_time_synced(),
         free_heap: crate::idf::task::free_heap(CAP_SPIRAM) as u64,

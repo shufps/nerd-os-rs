@@ -233,6 +233,7 @@
     "UPTIME": "Temps de Fonctionnement",
     "LAST_RESET_REASON": "Dernière Raison de Redémarrage",
     "WIFI_STATUS": "État WiFi",
+    "LAN_STATUS": "État LAN",
     "VERSION": "Version",
     "RESTART": "Redémarrer",
     "FACTORY_RESET": "Réinitialisation d'Usine",

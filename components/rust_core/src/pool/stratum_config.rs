@@ -92,6 +92,13 @@ impl PoolConfig {
     pub fn is_sv2(&self) -> bool {
         self.protocol == PROTOCOL_V2
     }
+
+    /// The connection is encrypted: SV2 (Noise) or Stratum V1 with TLS. The
+    /// TLS flag stays stored when the protocol changes, but only V1 uses it
+    /// (solo mining talks plain HTTP to the node).
+    pub fn encrypted(&self) -> bool {
+        self.is_sv2() || (self.tls && !self.is_gbt())
+    }
 }
 
 #[cfg(test)]
@@ -124,6 +131,34 @@ mod tests {
         assert!(!f.primary);
         assert_eq!(f.port, k::STRATUM_FALLBACK_PORT as c_int);
         crate::config::clear();
+    }
+
+    #[test]
+    fn encrypted_by_protocol() {
+        let p = |protocol, tls| PoolConfig {
+            primary: true,
+            host: CString::default(),
+            port: 0,
+            user: CString::default(),
+            password: CString::default(),
+            enonce_sub: false,
+            tls,
+            protocol,
+            sv2_authority_pubkey: CString::default(),
+            sv2_require_auth: false,
+        };
+        // (protocol, tls flag) -> encrypted
+        for (protocol, tls, want) in [
+            (0, false, false),
+            (0, true, true),
+            (PROTOCOL_V2, false, true),
+            (PROTOCOL_V2, true, true),
+            // a TLS flag left from a V1 pool: solo mining is plain HTTP
+            (PROTOCOL_GBT, true, false),
+            (PROTOCOL_GBT, false, false),
+        ] {
+            assert_eq!(p(protocol, tls).encrypted(), want, "{protocol} {tls}");
+        }
     }
 
     /// The SV2 authority key and "require authentication" are read when

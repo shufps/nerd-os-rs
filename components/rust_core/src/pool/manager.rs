@@ -1806,7 +1806,7 @@ impl Manager {
                 verify_blocked: block_reason(self.coinbase_info(i as c_int).blocked)
                     .map(CStr::to_owned),
                 protocol: cfg[i].protocol as c_int,
-                encrypted: cfg[i].is_sv2() || cfg[i].tls,
+                encrypted: cfg[i].encrypted(),
                 block: self.task(i).and_then(|t| {
                     let h = t.block_height.load(Acquire);
                     let seen = t.block_seen_s.load(Acquire);

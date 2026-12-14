@@ -27,6 +27,10 @@ pub struct V2System {
     pub ip_addr: Option<CString>,
     pub wifi_status: Option<CString>,
     pub wifi_rssi: c_int,
+    /// the NTP server in use (empty: not started) and whether the time is
+    /// synchronized
+    pub ntp_server: Option<CString>,
+    pub time_synced: bool,
     pub free_heap: u64,
     pub free_heap_int: u64,
 }
@@ -46,7 +50,9 @@ pub fn v2_system(s: &V2System) -> Json {
         .cstr("macAddr", s.mac_addr.as_deref())
         .cstr("ipAddr", s.ip_addr.as_deref())
         .cstr("wifiStatus", s.wifi_status.as_deref())
-        .int("wifiRSSI", s.wifi_rssi as i64);
+        .int("wifiRSSI", s.wifi_rssi as i64)
+        .cstr("ntpServer", s.ntp_server.as_deref())
+        .bool("timeSynced", s.time_synced);
     d.obj("network", net);
     let mut mem = Obj::new();
     mem.uint("freeHeap", s.free_heap)
@@ -119,6 +125,8 @@ pub(crate) fn system(req: &mut Request) -> EspErr {
         ip_addr: Some(ip),
         wifi_status: Some(wifi_status),
         wifi_rssi: crate::net::network::wifi_rssi(),
+        ntp_server: CString::new(crate::clock::ntp_server()).ok(),
+        time_synced: crate::clock::is_time_synced(),
         free_heap: crate::idf::task::free_heap(CAP_SPIRAM) as u64,
         free_heap_int: crate::idf::task::free_heap(CAP_INTERNAL) as u64,
     };

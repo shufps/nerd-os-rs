@@ -29,7 +29,8 @@ pub struct Timeval {
 }
 
 static SYNCED: AtomicBool = AtomicBool::new(false);
-/// The NTP server in use and where it comes from, for the log.
+/// The NTP server in use and where it comes from (empty: SNTP not
+/// started), for the log and the system page.
 static SERVER: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
 
 #[cfg(target_os = "espidf")]
@@ -90,8 +91,7 @@ pub fn is_time_synced() -> bool {
 }
 
 unsafe extern "C" fn on_sync(_: *mut Timeval) {
-    let server = SERVER.lock().unwrap_or_else(|e| e.into_inner()).clone();
-    log!(Info, TAG, "Time synchronized ({server})");
+    log!(Info, TAG, "Time synchronized with {}", ntp_server());
     SYNCED.store(true, Ordering::Release);
 }
 
@@ -124,8 +124,14 @@ fn dhcp_server() -> Option<std::net::Ipv4Addr> {
 }
 
 fn set_server(text: String) {
-    log!(Info, TAG, "{text}");
+    log!(Info, TAG, "NTP server: {text}");
     *SERVER.lock().unwrap_or_else(|e| e.into_inner()) = text;
+}
+
+/// The NTP server in use, e.g. "192.168.0.1 (DHCP)" (empty: SNTP not
+/// started).
+pub fn ntp_server() -> String {
+    SERVER.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
 /// Starts SNTP.
@@ -138,11 +144,11 @@ pub fn start() {
         sys::esp_sntp_setoperatingmode(OPMODE_POLL);
         // the server names are kept as pointers: static strings
         if let Some(ip) = dhcp_server() {
-            set_server(format!("NTP server {ip} from DHCP"));
+            set_server(format!("{ip} (DHCP)"));
         } else {
             sys::esp_sntp_setservername(0, c"de.pool.ntp.org".as_ptr());
             sys::esp_sntp_setservername(1, c"pool.ntp.org".as_ptr());
-            set_server("NTP servers de.pool.ntp.org, pool.ntp.org".into());
+            set_server("de.pool.ntp.org, pool.ntp.org".into());
         }
         sys::sntp_set_sync_interval(6 * 60 * 60 * 1000);
         sys::sntp_set_sync_mode(SYNC_MODE_IMMED);

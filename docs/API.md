@@ -52,7 +52,9 @@ Device info, network status and memory. Used by the System page (polled every 5s
     "macAddr": "AA:BB:CC:DD:EE:FF",
     "ipAddr": "192.168.1.42",
     "wifiStatus": "SYSTEM.WIFI_CONNECTED",
-    "wifiRSSI": -55
+    "wifiRSSI": -55,
+    "ntpServer": "de.pool.ntp.org, pool.ntp.org",
+    "timeSynced": true
   },
   "memory": {
     "freeHeap": 4000000,
@@ -60,6 +62,9 @@ Device info, network status and memory. Used by the System page (polled every 5s
   }
 }
 ```
+
+- `network.ntpServer`: the NTP server in use: `de.pool.ntp.org, pool.ntp.org`, or e.g. `192.168.0.1 (DHCP)` with `ntpDhcp` on (see `GET /api/v2/settings`); empty while SNTP is not started (access point mode).
+- `network.timeSynced`: the time has been synchronized.
 
 ---
 

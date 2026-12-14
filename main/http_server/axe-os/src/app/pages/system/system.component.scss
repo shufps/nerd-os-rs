@@ -404,3 +404,18 @@
   color: var(--text-hint-color, #9aa3ad);
   text-align: center;
 }
+
+// NTP status: green once the time is synchronized
+.ntp-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: middle;
+  background: #8f9bb3;
+}
+.ntp-dot--ok {
+  background: #2ce69b;
+  box-shadow: 0 0 4px #2ce69b;
+}

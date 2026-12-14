@@ -74,6 +74,14 @@
           <td>{{ info.network.macAddr }}</td>
         </tr>
         <tr>
+          <td><b>{{ 'SYSTEM.NTP' | translate }}:</b></td>
+          <td>
+            <span class="ntp-dot" [class.ntp-dot--ok]="info.network.timeSynced"
+                  [attr.title]="(info.network.timeSynced ? 'SYSTEM.TIME_SYNCED' : 'SYSTEM.TIME_NOT_SYNCED') | translate"></span>
+            {{ info.network.ntpServer || '–' }}
+          </td>
+        </tr>
+        <tr>
           <td><b>{{ 'SYSTEM.FREE_HEAP_MEMORY' | translate }}:</b></td>
           <td>SRAM: {{ info.memory.freeHeapInt }}, PSRAM: {{ info.memory.freeHeap }}</td>
         </tr>

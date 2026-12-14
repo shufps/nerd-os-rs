@@ -102,6 +102,14 @@ it do; each such session held a task and a raw socket. Host tests only;
 needs a miner pinged by another host at ≥1 packet/s for an hour with the
 pool ping on: the free heap and the task list stay flat, and rounds are
 skipped only while the traffic lasts.
+## Captive portal DNS only while the access point is up
+
+The setup access point's DNS server now answers only while the access
+point is up; before, it went on answering every A query from the LAN
+with 192.168.4.1 after the miner had its IP. Host tests only; needs a
+phone on the setup access point (the setup page still opens on its own),
+then, once the miner is on the LAN, `dig @<miner> example.com` from a
+PC: no answer.
 
 ## Display screens in Rust
 

@@ -17,12 +17,6 @@ and a comparison with the C firmware (the init log, `/api/system/info`):
 - NerdOCTAXE-γ with the TMP451 muxes (chip temperatures per ASIC); this
   variant is not in the field.
 
-## Display
-
-- The boards with their own theme (every board except the Q1370/Q1373,
-  NerdQAxe++ and NerdQX): the backgrounds and the label positions of the
-  screens.
-
 ## Network
 
 - **An Ethernet init failure** (the cleanup path): it tears down in the
@@ -68,7 +62,7 @@ and a comparison with the C firmware (the init log, `/api/system/info`):
   maximally full block on regtest, and mainnet checked its blocks through
   the proposal proxy (all valid), but no real block has been found yet.
 - The mempool.space link of the found block banner, checked in a browser.
-- Solo mining on testnet and signet.
+- Solo mining on testnet4.
 
 ## CAN
 

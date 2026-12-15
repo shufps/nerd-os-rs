@@ -106,10 +106,10 @@ skipped only while the traffic lasts.
 
 The setup access point's DNS server now answers only while the access
 point is up; before, it went on answering every A query from the LAN
-with 192.168.4.1 after the miner had its IP. Host tests only; needs a
-phone on the setup access point (the setup page still opens on its own),
-then, once the miner is on the LAN, `dig @<miner> example.com` from a
-PC: no answer.
+with 192.168.4.1 after the miner had its IP. Tested on a Q1373
+(2026-12-15): on the LAN, a query to the miner now goes unanswered
+(before: a 45-byte reply with 192.168.4.1). Still to test: a phone on the
+setup access point, where the setup page must still open on its own.
 
 ## Display screens in Rust
 
@@ -169,14 +169,6 @@ the web UI each time: off (the default) pool.ntp.org/1.pool.ntp.org, on
 Not tested: a router that announces no NTP server with the checkbox on
 (then the public pool), and a DHCP renewal that changes the server while
 running.
-
-## OTP: a used code stays used after the OTP settings are saved
-
-Saving the OTP settings (`PATCH /api/v2/otp`) no longer clears the
-record of used codes, so a code used once can't be used again in its
-window after the save. Host tests only; needs a board with OTP on: use a
-code, save the OTP settings with it, then try the same code again within
-90 s (refused).
 
 ## No regulator faults while shut down
 

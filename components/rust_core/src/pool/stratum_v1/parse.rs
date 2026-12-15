@@ -73,6 +73,14 @@ fn parse_method(doc: &Json, method_str: &[u8], message: &mut Message) -> bool {
     }
 }
 
+/// Hex of whole bytes (an even number of digits). The coinbase verification
+/// decodes coinbase 1, extranonce 1 and coinbase 2 one by one, the job
+/// joins their hex first: with an odd length the two would see different
+/// coinbases.
+fn whole_bytes(hex: &[u8]) -> bool {
+    until_nul(hex).len() % 2 == 0
+}
+
 /// `mining.notify` params: job id, prevhash, coinbase 1, coinbase 2, merkle
 /// branches, version, nbits, ntime, clean jobs.
 fn parse_notify(params: &Json, message: &mut Message) -> bool {
@@ -82,6 +90,9 @@ fn parse_notify(params: &Json, message: &mut Message) -> bool {
     else {
         return false;
     };
+    if !whole_bytes(coinbase_1) || !whole_bytes(coinbase_2) {
+        return false;
+    }
     let merkle = params.at(4);
     let n_merkle = merkle.len();
     if n_merkle > MAX_MERKLE_BRANCHES {
@@ -121,7 +132,7 @@ fn set_extranonce(extranonce: &Json, extranonce2_len: &Json, message: &mut Messa
     let Some(extranonce) = extranonce.as_cstr() else {
         return false;
     };
-    if !EXTRANONCE2_LEN.contains(&message.extranonce_2_len) {
+    if !whole_bytes(extranonce) || !EXTRANONCE2_LEN.contains(&message.extranonce_2_len) {
         return false;
     }
     message.extranonce_str = Some(until_nul(extranonce).to_vec());
@@ -194,6 +205,24 @@ mod tests {
     }
 
     const NOTIFY: &str = r#"{"params":["67a1","4d16b6f85af6e2198f44ae2a6de67f78487ae5611b77c6c0440b921e00000000","01000000010000000000000000000000000000000000000000000000000000000000000000ffffffff20020862062f503253482f04b8864e5008","072f736c7573682f000000000100f2052a010000001976a914d23fcdf86f7e756a64a7a9688ef9903327048ed988ac00000000",["cd0b41a3b1a17d6e8bb9ce9a3ff0a1c2e2b3e5b1f1a6c3d9e8f7a6b5c4d3e2f1"],"20000000","1703a30c","66b9a2f0",true],"id":null,"method":"mining.notify"}"#;
+
+    #[test]
+    fn coinbase_parts_and_extranonce_are_whole_bytes() {
+        // one hex digit more in coinbase 1, coinbase 2, or extranonce 1
+        let odd_1 = NOTIFY.replace("4e5008\"", "4e50080\"");
+        let odd_2 = NOTIFY.replace("88ac00000000\"", "88ac000000000\"");
+        assert!(!parse_str(&odd_1).1);
+        assert!(!parse_str(&odd_2).1);
+        assert!(parse_str(NOTIFY).1);
+        let set = |en1: &str| {
+            parse_str(&format!(
+                r#"{{"id":null,"method":"mining.set_extranonce","params":["{en1}",4]}}"#
+            ))
+            .1
+        };
+        assert!(set("a1b2c3d4"));
+        assert!(!set("a1b2c3d"));
+    }
 
     #[test]
     fn mining_notify() {

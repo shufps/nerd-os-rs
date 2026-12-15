@@ -72,10 +72,11 @@ and a comparison with the C firmware (the init log, `/api/system/info`):
 
 ## CAN
 
-CAN as a whole still needs testing: a master with active slaves has not
-run. It was not tested on purpose, because there are practically no users:
-CAN is used on the Q1370/Q1373 with CAN adapter boards, and neither is
-available to users yet. Open points once there is hardware: the mining
-pause on a master with active slaves, the frequency ramp on a slave (its
-frequency comes from the master), and the slaves' shares on a Stratum V1
-pool with a 2 or 3 byte extranonce2 (#115, no duplicates).
+CAN works and has been tested with a master and slaves. A few details
+have not been tested, because there are practically no users yet (CAN is
+used on the Q1370/Q1373 with CAN adapter boards, and neither is available
+to users yet):
+- the mining pause on a master with active slaves;
+- the frequency ramp on a slave (its frequency comes from the master);
+- the slaves' shares on a Stratum V1 pool with a 2 or 3 byte extranonce2
+  (#115, no duplicates).

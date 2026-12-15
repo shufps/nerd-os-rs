@@ -652,6 +652,9 @@
                     </div>
                 </div>
                 <div class="form-row">
+                    <nb-checkbox formControlName="headerInfo">{{ 'MISC.HEADER_INFO' | translate }}</nb-checkbox>
+                </div>
+                <div class="form-row">
                     <nb-checkbox formControlName="customMempoolEnabled">{{ 'MISC.CUSTOM_MEMPOOL' | translate }}</nb-checkbox>
                 </div>
                 <div class="form-row" *ngIf="form.controls['customMempoolEnabled'].value">

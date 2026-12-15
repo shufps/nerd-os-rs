@@ -471,6 +471,7 @@ fn v2_system_and_identify() {
             ethernet: false,
             ntp_server: None,
             time_synced: false,
+            active_pools: Vec::new(),
             free_heap: r.u64() & 0xffff_ffff,
             free_heap_int: r.u64() & 0xffff_ffff,
         };
@@ -484,6 +485,7 @@ fn v2_system_and_identify() {
             // the former code was recorded with the core dump download
             core_dump_download: true,
             can_enabled: r.bool(),
+            header_info: false,
         };
         let rust = String::from_utf8(v2_system::v2_identify(&i).serialize()).unwrap();
         rec.add(rust);
@@ -614,6 +616,7 @@ fn v2_settings() {
             mempool_custom: r.bool(),
             mempool_url: pick(&mut r),
             ntp_dhcp: false,
+            header_info: false,
             flip_screen: r.bool(),
             invert_screen: r.bool(),
             auto_screen_off: r.bool(),

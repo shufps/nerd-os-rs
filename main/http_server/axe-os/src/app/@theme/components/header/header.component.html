@@ -15,7 +15,29 @@
   </div>
 </div>
 
-<div class="header-series" *ngIf="(currentTheme === 'gaia' || currentTheme === 'gaia-dark')" aria-hidden="true">
+<!-- which miner this is (Misc settings: headerInfo); on Gaia it takes the place of the brand -->
+<ng-container *ngIf="device$ | async as d">
+  <div class="header-device" [class.header-device--gaia]="isGaia">
+    <span class="header-device__line" *ngIf="isGaia"></span>
+    <span class="header-device__host">{{ d.network?.hostname }}</span>
+    <span class="header-device__sep">·</span>
+    <span>{{ d.network?.ipAddr }}</span>
+    <ng-container *ngIf="d.stratum?.activePools?.length">
+      <span class="header-device__sep">·</span>
+      <span class="header-device__pool" [title]="d.stratum.activePools.join(' + ')">{{ d.stratum.activePools.join(' + ') }}</span>
+    </ng-container>
+    <span *ngIf="d.network?.ethernet" class="header-device__eth" title="Ethernet">ETH</span>
+    <div *ngIf="!d.network?.ethernet" class="header-device__wifi" [title]="d.network?.wifiRSSI + ' dBm'">
+      <div class="bar" [class.active]="d.network?.wifiRSSI > -85"></div>
+      <div class="bar" [class.active]="d.network?.wifiRSSI > -75"></div>
+      <div class="bar" [class.active]="d.network?.wifiRSSI > -65"></div>
+      <div class="bar" [class.active]="d.network?.wifiRSSI > -55"></div>
+    </div>
+    <span class="header-device__line" *ngIf="isGaia"></span>
+  </div>
+</ng-container>
+
+<div class="header-series" *ngIf="isGaia && !(device$ | async)" aria-hidden="true">
   <span class="header-series__line"></span>
   <span class="header-series__brand">Nerd<span class="header-series__os">OS</span></span>
   <span class="header-series__line"></span>

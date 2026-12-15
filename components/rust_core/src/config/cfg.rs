@@ -42,6 +42,10 @@ pub fn hostname() -> CString {
 pub fn ntp_dhcp() -> bool {
     flag(b"ntp_dhcp", 0)
 }
+/// Show the device's name, IP and pools in the web UI's header (opt-in).
+pub fn header_info() -> bool {
+    flag(b"hdr_info", 0)
+}
 pub fn stratum_url(i: usize) -> CString {
     if i == 0 {
         s(b"stratumurl", k::STRATUM_URL)

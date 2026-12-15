@@ -503,6 +503,7 @@
     "AUTO_SCREEN_OFF_TIMEOUT": "Wyłącz ekran po (sekundach)",
     "STRATUM_KEEPALIVE": "Włącz TCP Keepalive Stratum",
     "CUSTOM_MEMPOOL": "Własny endpoint Mempool",
+    "HEADER_INFO": "Pokaż nazwę, IP i pool w nagłówku",
     "MEMPOOL_URL": "URL Mempool",
     "NTP_DHCP": "Użyj serwera czasu ogłaszanego przez router (DHCP)",
     "NTP_DHCP_HINT": "Domyślnie: pool.ntp.org."

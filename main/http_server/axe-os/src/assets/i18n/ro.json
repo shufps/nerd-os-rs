@@ -503,6 +503,7 @@
     "AUTO_SCREEN_OFF_TIMEOUT": "Oprire ecran după (secunde)",
     "STRATUM_KEEPALIVE": "Activează TCP Keepalive Stratum",
     "CUSTOM_MEMPOOL": "Endpoint Mempool personalizat",
+    "HEADER_INFO": "Afișează numele, IP-ul și pool-ul în antet",
     "MEMPOOL_URL": "URL Mempool",
     "NTP_DHCP": "Folosește serverul de timp anunțat de router (DHCP)",
     "NTP_DHCP_HINT": "Implicit: pool.ntp.org."

@@ -4,9 +4,10 @@ import { LayoutService } from '../../../@core/utils.ts';
 import { SystemService } from '../../../services/system.service';
 import { OtpAuthService } from '../../../services/otp-auth.service';
 import { TranslateService } from '@ngx-translate/core';
-import { map, switchMap, takeUntil } from 'rxjs/operators';
-import { Subject, Observable } from 'rxjs';
+import { catchError, map, shareReplay, startWith, switchMap, takeUntil } from 'rxjs/operators';
+import { Subject, Observable, interval, of } from 'rxjs';
 import { IIdentifyV2 } from 'src/app/models/IIdentifyV2';
+import { ISystemV2 } from 'src/app/models/ISystemV2';
 
 @Component({
   selector: 'ngx-header',
@@ -44,6 +45,22 @@ export class HeaderComponent implements OnInit, OnDestroy {
 
   userMenu = [{ title: 'Profile' }, { title: 'Log out' }];
   info$: Observable<IIdentifyV2>;
+
+  /** Name, IP and pool(s) of the miner for the header, when switched on in the
+   *  Misc settings (`headerInfo`); null otherwise. The light identify request
+   *  every 15 s picks up a change of the setting without a reload. */
+  device$: Observable<ISystemV2 | null> = interval(15000).pipe(
+    startWith(0),
+    switchMap(() => this.infoService.getIdentifyV2().pipe(catchError(() => of(null)))),
+    switchMap(id => id?.headerInfo
+      ? this.infoService.getSystemV2().pipe(catchError(() => of(null)))
+      : of(null)),
+    shareReplay({ refCount: true, bufferSize: 1 })
+  );
+
+  get isGaia(): boolean {
+    return this.currentTheme === 'gaia' || this.currentTheme === 'gaia-dark';
+  }
 
   constructor(
     private sidebarService: NbSidebarService,

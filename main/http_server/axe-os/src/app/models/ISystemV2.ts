@@ -12,6 +12,11 @@ export interface ISystemV2Network {
     timeSynced?: boolean;
 }
 
+export interface ISystemV2Stratum {
+    /** hosts of the pools mining now (failover: one, dual pool: both) */
+    activePools: string[];
+}
+
 export interface ISystemV2Memory {
     freeHeap: number;
     freeHeapInt: number;
@@ -26,5 +31,6 @@ export interface ISystemV2 {
     miningState?: string;
     lastResetReason: string;
     network: ISystemV2Network;
+    stratum?: ISystemV2Stratum;
     memory: ISystemV2Memory;
 }

@@ -69,6 +69,7 @@ export interface ISettingsV2 {
     invertFanPolarity: number;
     pidUseMax: boolean;
     ntpDhcp?: boolean;
+    headerInfo?: boolean;
 
     // Network
     hostname: string;

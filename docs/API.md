@@ -13,7 +13,7 @@ Responses are `application/json` unless noted otherwise.
 
 #### `GET /api/v2/identify`
 
-Lightweight endpoint for device identification (no polling).
+Lightweight endpoint for device identification. The header of the web UI asks it every 15 s for `headerInfo`.
 
 ```json
 {
@@ -22,13 +22,14 @@ Lightweight endpoint for device identification (no polling).
   "otp": true,
   "apActive": false,
   "coreDumpDownload": false,
+  "headerInfo": false,
   "can": {
     "enabled": false
   }
 }
 ```
 
-`coreDumpDownload` is `true` only on diagnostic builds that include panic core dumps and `GET /api/system/coredump`.
+`coreDumpDownload` is `true` only on diagnostic builds that include panic core dumps and `GET /api/system/coredump`. `headerInfo`: the web UI shows the miner's hostname, IP and active pools in its header (Misc settings; see `GET /api/v2/settings`).
 
 ---
 
@@ -57,6 +58,9 @@ Device info, network status and memory. Used by the System page (polled every 5s
     "ntpServer": "pool.ntp.org, 1.pool.ntp.org",
     "timeSynced": true
   },
+  "stratum": {
+    "activePools": ["solo.ckpool.org"]
+  },
   "memory": {
     "freeHeap": 4000000,
     "freeHeapInt": 120000
@@ -67,6 +71,7 @@ Device info, network status and memory. Used by the System page (polled every 5s
 - `network.ethernet`: connected via Ethernet (W5500); WiFi is stopped then, so `ssid` is only the stored setting and `wifiRSSI` its placeholder -90.
 - `network.ntpServer`: the NTP server in use: `pool.ntp.org, 1.pool.ntp.org`, or e.g. `192.168.0.1 (DHCP)` with `ntpDhcp` on (see `GET /api/v2/settings`); empty while SNTP is not started (access point mode).
 - `network.timeSynced`: the time has been synchronized.
+- `stratum.activePools`: the hosts of the pools mining now: the selected one in failover mode (primary or fallback), both in dual pool mode.
 
 ---
 
@@ -306,6 +311,7 @@ Full device configuration. Used by the Settings page.
   "mempoolCustom": false,
   "mempoolUrl": "",
   "ntpDhcp": false,
+  "headerInfo": false,
 
   "flipScreen": 0,
   "invertScreen": 0,
@@ -321,6 +327,7 @@ Fields that are easy to miss:
 - `pools[].sv2RequireAuth`: refuse to connect to the pool unless the server certificate is verified against `sv2AuthorityPubkey` (Stratum V2). With no key set, the miner does not connect.
 - `pools[].gbtBlockSize`: solo mining (GBT) with this pool: the largest block in kB of transactions, the most valuable first; 0: empty blocks, 4000: the whole template (default 512). From the next block on.
 - `pidUseMax`: the PID loop follows the highest of the ASIC and voltage regulator temperatures. Only present on boards that support it.
+- `headerInfo`: show the miner's hostname, IP and active pools in the header of the web UI (off by default).
 - `ntpDhcp`: use the NTP server the router announces via DHCP (option 42) instead of pool.ntp.org/1.pool.ntp.org; then no public time server is asked (the public pool only if the router announces none). Off by default. Read at boot (takes effect after a restart).
 - `mempoolCustom` / `mempoolUrl`: use a custom mempool endpoint (`mempoolUrl`) instead of the default mempool.space.
 - `autoScreenOffTimeout`: seconds until the screen turns off when `autoScreenOff` is enabled. Values from 5 to 3600 are accepted on `PATCH`, anything else is ignored.

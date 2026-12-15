@@ -2002,6 +2002,27 @@ pub(crate) mod api {
         m().is_some_and(|m| m.is_dual())
     }
 
+    /// The hosts of the pools mining now: both in dual pool mode, else the
+    /// selected one (primary or fallback).
+    pub fn pool_mgr_active_hosts() -> Vec<String> {
+        let Some(m) = m() else {
+            return Vec::new();
+        };
+        let pools: &[usize] = if m.is_dual() {
+            &[0, 1]
+        } else if m.selected() == 1 {
+            &[1]
+        } else {
+            &[0]
+        };
+        let cfg = m.lock();
+        pools
+            .iter()
+            .map(|&i| cfg[i].host.to_string_lossy().into_owned())
+            .filter(|h| !h.is_empty())
+            .collect()
+    }
+
     pub fn pool_mgr_check_best_diff(pool: c_int, diff: f64, nbits: u32) {
         if let Some(m) = m() {
             m.check_best_diff(pool, diff, nbits);

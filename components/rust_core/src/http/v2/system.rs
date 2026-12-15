@@ -33,6 +33,8 @@ pub struct V2System {
     /// synchronized
     pub ntp_server: Option<CString>,
     pub time_synced: bool,
+    /// the hosts of the pools mining now (failover: one, dual pool: both)
+    pub active_pools: Vec<String>,
     pub free_heap: u64,
     pub free_heap_int: u64,
 }
@@ -57,6 +59,15 @@ pub fn v2_system(s: &V2System) -> Json {
         .cstr("ntpServer", s.ntp_server.as_deref())
         .bool("timeSynced", s.time_synced);
     d.obj("network", net);
+    let mut stratum = Obj::new();
+    stratum.arr(
+        "activePools",
+        s.active_pools
+            .iter()
+            .map(|h| Json::Str(h.clone().into_bytes()))
+            .collect(),
+    );
+    d.obj("stratum", stratum);
     let mut mem = Obj::new();
     mem.uint("freeHeap", s.free_heap)
         .uint("freeHeapInt", s.free_heap_int);
@@ -73,6 +84,8 @@ pub struct V2Identify {
     pub ap_active: bool,
     pub core_dump_download: bool,
     pub can_enabled: bool,
+    /// show the device's name, IP and pools in the header
+    pub header_info: bool,
 }
 
 /// `GET /api/v2/identify`
@@ -82,7 +95,8 @@ pub fn v2_identify(s: &V2Identify) -> Json {
         .cstr("defaultTheme", s.default_theme.as_deref())
         .bool("otp", s.otp)
         .bool("apActive", s.ap_active)
-        .bool("coreDumpDownload", s.core_dump_download);
+        .bool("coreDumpDownload", s.core_dump_download)
+        .bool("headerInfo", s.header_info);
     let mut can = Obj::new();
     can.bool("enabled", s.can_enabled);
     d.obj("can", can);
@@ -103,6 +117,7 @@ pub(crate) fn identify(req: &mut Request) -> EspErr {
         ap_active: crate::net::netmgr::ap_active(),
         core_dump_download: k::ESP_COREDUMP_ENABLE_TO_FLASH,
         can_enabled: cfg_flag(b"can_enabled", 0),
+        header_info: crate::config::cfg::header_info(),
     };
     send_doc(req, v2_identify(&v))
 }
@@ -131,6 +146,7 @@ pub(crate) fn system(req: &mut Request) -> EspErr {
         ethernet: crate::net::network::preferred_ip().is_some_and(|(_, eth)| eth),
         ntp_server: CString::new(crate::clock::ntp_server()).ok(),
         time_synced: crate::clock::is_time_synced(),
+        active_pools: crate::pool::manager::api::pool_mgr_active_hosts(),
         free_heap: crate::idf::task::free_heap(CAP_SPIRAM) as u64,
         free_heap_int: crate::idf::task::free_heap(CAP_INTERNAL) as u64,
     };

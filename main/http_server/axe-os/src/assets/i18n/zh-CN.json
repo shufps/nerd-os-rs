@@ -501,6 +501,7 @@
     "AUTO_SCREEN_OFF_TIMEOUT": "屏幕关闭延时（秒）",
     "STRATUM_KEEPALIVE": "启用 Stratum TCP Keepalive",
     "CUSTOM_MEMPOOL": "自定义 Mempool 端点",
+    "HEADER_INFO": "在页眉中显示名称、IP 和矿池",
     "MEMPOOL_URL": "Mempool URL",
     "NTP_DHCP": "使用路由器通过 DHCP 提供的时间服务器",
     "NTP_DHCP_HINT": "默认：pool.ntp.org。"

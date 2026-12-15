@@ -227,6 +227,7 @@ export class EditComponent implements OnInit {
           customMempoolEnabled: [!!info.mempoolCustom],
           mempoolUrl: [info.mempoolUrl || 'https://mempool.space'],
           ntpDhcp: [!!info.ntpDhcp],
+          headerInfo: [!!info.headerInfo],
           timeFormat: [this.localStorageService.getItem('timeFormat') || '24h'],
           stratumURL: [info.pools[0].url, [
             Validators.required,
@@ -523,6 +524,7 @@ export class EditComponent implements OnInit {
       mempoolCustom: !!f.customMempoolEnabled,
       mempoolUrl: f.customMempoolEnabled ? f.mempoolUrl : '',
       ntpDhcp: !!f.ntpDhcp,
+      headerInfo: !!f.headerInfo,
       // Display
       flipScreen: !!f.flipScreen,
       invertScreen: !!f.invertScreen,

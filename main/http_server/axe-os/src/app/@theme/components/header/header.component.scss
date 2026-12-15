@@ -116,6 +116,73 @@
    ese bloque (sobre el sidebar) del resto de la cabecera (controles a la dcha).
    Logo un 20% más pequeño (40px -> 32px). Solo se aplica con el tema Gaia.
    ──────────────────────────────────────────────────────────────────────────── */
+@include nb-install-component() {
+  position: relative;
+
+  /* which miner this is (headerInfo): centred in the header, absolute so it
+     doesn't disturb the logo/controls; the pool is cut first when space runs out */
+  .header-device {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    max-width: 50%;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 0.875rem;
+    color: nb-theme(text-hint-color);
+    pointer-events: none;
+  }
+  .header-device > * { flex-shrink: 0; }
+  .header-device__host {
+    color: nb-theme(text-basic-color);
+    font-weight: 600;
+  }
+  .header-device > .header-device__pool {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .header-device__eth {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    padding: 0 0.3rem;
+    border: 1px solid currentColor;
+    border-radius: 0.25rem;
+  }
+  .header-device__wifi {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 0.9rem;
+
+    .bar { width: 4px; background-color: #ccc; opacity: 0.4; }
+    .bar:nth-child(1) { height: 25%; }
+    .bar:nth-child(2) { height: 50%; }
+    .bar:nth-child(3) { height: 75%; }
+    .bar:nth-child(4) { height: 100%; }
+    .bar.active { background-color: #4caf50; opacity: 1; }
+  }
+  /* Gaia: in place of the brand, with its flanking rules */
+  .header-device--gaia .header-device__host { color: #f4f4f6; }
+  .header-device__line {
+    width: 1.6rem;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22));
+  }
+  .header-device__line:last-child {
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.22), transparent);
+  }
+  @media (max-width: 900px) {
+    .header-device { display: none; }
+  }
+}
+
 :host-context(.nb-theme-gaia),
 :host-context(.nb-theme-gaia-dark) {
   /* Fill the header and vertically centre EVERYTHING (logo, hamburger and the

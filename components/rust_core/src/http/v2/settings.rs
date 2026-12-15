@@ -79,6 +79,8 @@ pub struct V2Settings {
     pub mempool_url: Option<CString>,
     /// the router's NTP server (DHCP) instead of the public pool
     pub ntp_dhcp: bool,
+    /// the device's name, IP and pools in the web UI's header
+    pub header_info: bool,
     pub flip_screen: bool,
     pub invert_screen: bool,
     pub auto_screen_off: bool,
@@ -160,6 +162,7 @@ pub fn v2_settings(s: &V2Settings) -> Json {
         .bool("mempoolCustom", s.mempool_custom)
         .cstr("mempoolUrl", s.mempool_url.as_deref())
         .bool("ntpDhcp", s.ntp_dhcp)
+        .bool("headerInfo", s.header_info)
         .int("flipScreen", s.flip_screen as i64)
         .int("invertScreen", s.invert_screen as i64)
         .int("autoScreenOff", s.auto_screen_off as i64)
@@ -195,6 +198,7 @@ pub fn settings_v2(doc: &Json) -> Vec<Write> {
     out.bool(S::MempoolCustom, 0, boolean(f("mempoolCustom")));
     out.text(S::MempoolUrl, 0, string(f("mempoolUrl")));
     out.bool(S::NtpDhcp, 0, boolean(f("ntpDhcp")));
+    out.bool(S::HeaderInfo, 0, boolean(f("headerInfo")));
     out.bool(S::FanPolarity, 0, boolean(f("invertFanPolarity")));
     // only some boards apply it (settings_apply.cpp)
     out.bool(S::FanPidUseMax, 0, boolean(f("pidUseMax")));
@@ -322,6 +326,7 @@ pub(crate) fn v2_settings_doc() -> crate::util::ajson::Json {
     v.mempool_custom = cfg::mempool_custom();
     v.mempool_url = Some(mempool_url);
     v.ntp_dhcp = cfg::ntp_dhcp();
+    v.header_info = cfg::header_info();
 
     v.flip_screen = b.flip_screen;
     v.invert_screen = cfg::invert_screen();

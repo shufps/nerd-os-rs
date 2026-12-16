@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, Input, OnInit, TemplateRef } from '@angular/core';
+import { Component, Input, OnInit, TemplateRef, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { switchMap, startWith, tap, catchError, of } from 'rxjs';
+import { switchMap, startWith, tap, catchError, of, EMPTY, Observable, ReplaySubject } from 'rxjs';
 import { LoadingService } from '../../services/loading.service';
 import { SystemService } from '../../services/system.service';
 import { eASICModel } from '../../models/enum/eASICModel';
@@ -12,6 +12,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { ActivatedRoute } from '@angular/router';
 import { IStratum } from 'src/app/models/IStratum';
 import { ISettingsV2, ISettingsV2Fan } from '../../models/ISettingsV2';
+import { IProfileSettings } from '../../models/IProfiles';
 
 // A pool host without a port: a hostname, an IPv4 address, or an IPv6
 // address (optionally in brackets). A single colon means host:port.
@@ -30,6 +31,9 @@ export class EditComponent implements OnInit {
   public form!: FormGroup;
 
   public dialogRef!: NbDialogRef<any>; // Store reference
+  @ViewChild('warningDialog') private warningDialog!: TemplateRef<any>;
+  /** what "proceed anyway" of the unsafe settings warning continues with */
+  private afterWarning: () => void = () => this.runSaveWithOptionalOtp();
 
   public frequencyOptions: { name: string; value: number }[] = [];
   // GBT block sizes (kB of transactions) with the time a found block takes
@@ -438,6 +442,52 @@ export class EditComponent implements OnInit {
     }
   }
 
+  /** The fans[] array of the form's values (raw, disabled fields included). */
+  private fansOf(f: any): any[] {
+    const fans: any[] = [
+      {
+        mode: f.autofanspeed,
+        manualSpeed: f.manualFanSpeed,
+        overheatTemp: f.overheat_temp,
+        pid: { targetTemp: f.pidTargetTemp, p: f.pidP, i: f.pidI, d: f.pidD }
+      }
+    ];
+    if (this.fanCount > 1) {
+      fans.push({
+        mode: f.fan1Mode,
+        manualSpeed: f.fan1ManualSpeed,
+        overheatTemp: f.fan1OverheatTemp,
+        pid: { targetTemp: f.fan1PidTargetTemp, p: f.fan1PidP, i: f.fan1PidI, d: f.fan1PidD }
+      });
+    }
+    return fans;
+  }
+
+  /**
+   * The profile settings of the form's values, for "+" of the profiles: the
+   * same checks as saving (valid fields, the unsafe settings warning). Emits
+   * nothing when a field is invalid or the warning is cancelled.
+   */
+  public profileSettings = (): Observable<IProfileSettings> => {
+    const fields = [
+      'frequency', 'coreVoltage',
+      'autofanspeed', 'manualFanSpeed', 'overheat_temp', 'pidTargetTemp', 'pidP', 'pidI', 'pidD',
+      'fan1Mode', 'fan1ManualSpeed', 'fan1OverheatTemp', 'fan1PidTargetTemp', 'fan1PidP', 'fan1PidI', 'fan1PidD',
+    ];
+    if (fields.some(n => this.form.controls[n]?.invalid)) {
+      this.toastrService.danger(this.translate.instant('PROFILES.INVALID'), this.translate.instant('COMMON.ERROR'));
+      return EMPTY;
+    }
+    const f = this.form.getRawValue();
+    const settings: IProfileSettings = { frequency: f.frequency, coreVoltage: f.coreVoltage, fans: this.fansOf(f) };
+    const result = new ReplaySubject<IProfileSettings>(1);
+    this.warnIfUnsafe(this.warningDialog, () => {
+      result.next(settings);
+      result.complete();
+    });
+    return result;
+  };
+
   public updateSystem(totp?: string) {
     const f = this.form.getRawValue();
 
@@ -482,23 +532,7 @@ export class EditComponent implements OnInit {
     };
     if (f.fallbackStratumPassword !== '*****') pool1.password = f.fallbackStratumPassword;
 
-    // Build fans[] array
-    const fans: any[] = [
-      {
-        mode: f.autofanspeed,
-        manualSpeed: f.manualFanSpeed,
-        overheatTemp: f.overheat_temp,
-        pid: { targetTemp: f.pidTargetTemp, p: f.pidP, i: f.pidI, d: f.pidD }
-      }
-    ];
-    if (this.fanCount > 1) {
-      fans.push({
-        mode: f.fan1Mode,
-        manualSpeed: f.fan1ManualSpeed,
-        overheatTemp: f.fan1OverheatTemp,
-        pid: { targetTemp: f.fan1PidTargetTemp, p: f.fan1PidP, i: f.fan1PidI, d: f.fan1PidD }
-      });
-    }
+    const fans = this.fansOf(f);
 
     // Build v2 payload
     const payload: any = {
@@ -691,10 +725,16 @@ export class EditComponent implements OnInit {
 
   // Open warning modal unless user disabled it
   public confirmSave(dialog: TemplateRef<any>): void {
+    this.warnIfUnsafe(dialog, () => this.runSaveWithOptionalOtp());
+  }
+
+  /** Runs proceed, after the unsafe settings warning if that applies. */
+  private warnIfUnsafe(dialog: TemplateRef<any>, proceed: () => void): void {
     if (!this.localStorageService.getBool('hideUnsafeSettingsWarning') && this.hasUnsafeSettings()) {
+      this.afterWarning = proceed;
       this.dialogRef = this.dialogService.open(dialog, { closeOnBackdropClick: false });
     } else {
-      this.runSaveWithOptionalOtp();
+      proceed();
     }
   }
 
@@ -704,7 +744,7 @@ export class EditComponent implements OnInit {
       this.localStorageService.setBool('hideUnsafeSettingsWarning', true);
     }
     this.dialogRef.close();
-    this.runSaveWithOptionalOtp();
+    this.afterWarning();
   }
 
   get wrapAroundTime(): number {

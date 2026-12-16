@@ -657,7 +657,7 @@
     "NONE": "Keine Profile",
     "ACTIVE": "aktiv",
     "APPLY": "Anwenden",
-    "ADD_HINT": "Aktuelle Einstellungen als neues Profil speichern",
+    "ADD_HINT": "Die unten eingegebenen Werte als neues Profil speichern (ohne sie anzuwenden)",
     "DELETE": "Profil löschen",
     "NAME": "Profilname",
     "CANCEL": "Abbrechen",
@@ -667,6 +667,7 @@
     "SAVE_FAILED": "Speichern der Profile fehlgeschlagen",
     "APPLIED": "Profil \"{{name}}\" angewendet",
     "APPLY_FAILED": "Anwenden des Profils fehlgeschlagen",
-    "HELP": "Ein Profil speichert Frequenz, Kernspannung und die Lüftereinstellungen (nicht die Pools). \"+\" speichert die aktuellen Einstellungen als neues Profil; das Anwenden wirkt ohne Neustart, z. B. schneller bei PV-Überschuss oder leiser in der Nacht. Hausautomation (ohne OTP): POST /api/v2/profiles/apply {\"id\": n}"
+    "INVALID": "Einige Werte sind ungültig, das Profil wurde nicht gespeichert",
+    "HELP": "Ein Profil speichert Frequenz, Kernspannung und die Lüftereinstellungen (nicht die Pools). \"+\" speichert die unten eingegebenen Werte als neues Profil, ohne sie anzuwenden; das Anwenden wirkt ohne Neustart, z. B. schneller bei PV-Überschuss oder leiser in der Nacht. Hausautomation (ohne OTP): POST /api/v2/profiles/apply {\"id\": n}"
   }
 }

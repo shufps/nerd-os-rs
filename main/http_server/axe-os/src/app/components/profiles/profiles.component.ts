@@ -1,8 +1,9 @@
-import { Component, EventEmitter, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NbToastrService } from '@nebular/theme';
 import { TranslateService } from '@ngx-translate/core';
-import { switchMap } from 'rxjs/operators';
+import { map, switchMap } from 'rxjs/operators';
+import { Observable } from 'rxjs';
 import { SystemService } from '../../services/system.service';
 import { OtpAuthService, EnsureOtpResult } from '../../services/otp-auth.service';
 import { IProfile, IProfiles, IProfileSettings } from '../../models/IProfiles';
@@ -10,7 +11,7 @@ import { ISettingsV2 } from '../../models/ISettingsV2';
 
 /**
  * One row above the settings: pick a profile and apply it, save the
- * current settings as a new profile, delete one.
+ * values of the form as a new profile, delete one.
  */
 @Component({
   selector: 'app-profiles',
@@ -20,6 +21,10 @@ import { ISettingsV2 } from '../../models/ISettingsV2';
 export class ProfilesComponent implements OnInit {
   /** a profile was applied: the settings changed */
   @Output() applied = new EventEmitter<number>();
+  /** the profile settings of the form's values; completes without a value
+   * when they are invalid or the user cancels. Without it "+" takes the
+   * device's saved settings. */
+  @Input() current: (() => Observable<IProfileSettings>) | null = null;
 
   public profiles: IProfile[] = [];
   public max = 5;
@@ -84,15 +89,15 @@ export class ProfilesComponent implements OnInit {
     this.adding = true;
   }
 
-  /** "+": the current (saved) settings as a new profile. */
+  /** "+": the values of the form as a new profile. Nothing is applied. */
   public add(): void {
     const name = this.newName.trim();
     if (!name) return;
-    this.system.getSettingsV2().pipe(
-      switchMap(c => {
-        const list = [...this.profiles, { name, settings: this.fromSettings(c) }];
-        return this.store$(list);
-      }),
+    const settings$ = this.current
+      ? this.current()
+      : this.system.getSettingsV2().pipe(map(c => this.fromSettings(c)));
+    settings$.pipe(
+      switchMap(settings => this.store$([...this.profiles, { name, settings }])),
     ).subscribe({
       next: p => {
         this.set(p, (p.profiles?.length ?? 1) - 1);

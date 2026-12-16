@@ -657,7 +657,7 @@
     "NONE": "No profiles",
     "ACTIVE": "active",
     "APPLY": "Apply",
-    "ADD_HINT": "Save the current settings as a new profile",
+    "ADD_HINT": "Save the values entered below as a new profile (without applying them)",
     "DELETE": "Delete profile",
     "NAME": "Profile name",
     "CANCEL": "Cancel",
@@ -667,6 +667,7 @@
     "SAVE_FAILED": "Saving the profiles failed",
     "APPLIED": "Profile \"{{name}}\" applied",
     "APPLY_FAILED": "Applying the profile failed",
-    "HELP": "A profile stores frequency, core voltage and the fan settings (not the pools). \"+\" saves the current settings as a new profile; applying one takes effect without a restart, e.g. faster with a solar surplus or quieter at night. Home automation (no OTP): POST /api/v2/profiles/apply {\"id\": n}"
+    "INVALID": "Some values are invalid, the profile was not saved",
+    "HELP": "A profile stores frequency, core voltage and the fan settings (not the pools). \"+\" saves the values entered below as a new profile without applying them; applying one takes effect without a restart, e.g. faster with a solar surplus or quieter at night. Home automation (no OTP): POST /api/v2/profiles/apply {\"id\": n}"
   }
 }

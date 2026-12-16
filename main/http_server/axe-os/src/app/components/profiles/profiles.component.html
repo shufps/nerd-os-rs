@@ -1,6 +1,6 @@
 <div class="profiles-row">
   <ng-container *ngIf="!adding">
-    <nb-select size="small" class="profile-select" [(selected)]="selected"
+    <nb-select size="small" class="profile-select" [(selected)]="selected" (selectedChange)="pick($event)"
       [placeholder]="'PROFILES.NONE' | translate" [disabled]="!profiles.length">
       <nb-option *ngFor="let p of profiles; let i = index" [value]="p">
         {{ p.name }}<span *ngIf="active === i">&nbsp;({{ 'PROFILES.ACTIVE' | translate }})</span>

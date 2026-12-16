@@ -21,6 +21,8 @@ import { ISettingsV2 } from '../../models/ISettingsV2';
 export class ProfilesComponent implements OnInit {
   /** a profile was applied: the settings changed */
   @Output() applied = new EventEmitter<number>();
+  /** a profile was picked in the dropdown: show its settings, nothing applied */
+  @Output() picked = new EventEmitter<IProfileSettings>();
   /** the profile settings of the form's values; completes without a value
    * when they are invalid or the user cancels. Without it "+" takes the
    * device's saved settings. */
@@ -82,6 +84,11 @@ export class ProfilesComponent implements OnInit {
         pid: { targetTemp: f.pid.targetTemp, p: f.pid.p, i: f.pid.i, d: f.pid.d },
       })),
     };
+  }
+
+  /** The user picked a profile in the dropdown. */
+  public pick(p: IProfile | null): void {
+    if (p) this.picked.emit(p.settings);
   }
 
   public startAdd(): void {

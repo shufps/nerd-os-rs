@@ -668,6 +668,7 @@
     "APPLIED": "Profil \"{{name}}\" angewendet",
     "APPLY_FAILED": "Anwenden des Profils fehlgeschlagen",
     "INVALID": "Einige Werte sind ungültig, das Profil wurde nicht gespeichert",
+    "UNAPPLIED": "Noch nicht angewendet: Speichern oder Anwenden überträgt diese Werte auf den Miner",
     "HELP": "Ein Profil speichert Frequenz, Kernspannung und die Lüftereinstellungen (nicht die Pools). \"+\" speichert die unten eingegebenen Werte als neues Profil, ohne sie anzuwenden; das Anwenden wirkt ohne Neustart, z. B. schneller bei PV-Überschuss oder leiser in der Nacht. Hausautomation (ohne OTP): POST /api/v2/profiles/apply {\"id\": n}"
   }
 }

@@ -387,6 +387,12 @@
     gap: 0.5rem;
   }
 
+  .unapplied {
+    color: var(--color-warning-default);
+    font-weight: bold;
+    cursor: help;
+  }
+
   .profile-divider {
     border-color: var(--card-divider-color);
     margin: 1.5rem 0 1rem;

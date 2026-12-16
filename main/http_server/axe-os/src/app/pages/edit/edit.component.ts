@@ -32,6 +32,10 @@ export class EditComponent implements OnInit {
 
   public dialogRef!: NbDialogRef<any>; // Store reference
   @ViewChild('warningDialog') private warningDialog!: TemplateRef<any>;
+  /** the profile settings of the device's saved settings, as compared by
+   * profileKey(): the form differs from them while this is not the key of
+   * the form */
+  private savedProfile: string | null = null;
   /** what "proceed anyway" of the unsafe settings warning continues with */
   private afterWarning: () => void = () => this.runSaveWithOptionalOtp();
 
@@ -355,6 +359,7 @@ export class EditComponent implements OnInit {
 
         this.updatePIDFieldStates();
         this.updateFan1FieldStates();
+        this.savedProfile = this.profileKey(this.formProfile());
 
         // the usual port with the protocol: a node's RPC (8332) or Stratum
         // (3333), unless one was entered by hand
@@ -478,8 +483,7 @@ export class EditComponent implements OnInit {
       this.toastrService.danger(this.translate.instant('PROFILES.INVALID'), this.translate.instant('COMMON.ERROR'));
       return EMPTY;
     }
-    const f = this.form.getRawValue();
-    const settings: IProfileSettings = { frequency: f.frequency, coreVoltage: f.coreVoltage, fans: this.fansOf(f) };
+    const settings = this.formProfile();
     const result = new ReplaySubject<IProfileSettings>(1);
     this.warnIfUnsafe(this.warningDialog, () => {
       result.next(settings);
@@ -487,6 +491,54 @@ export class EditComponent implements OnInit {
     });
     return result;
   };
+
+  /** The profile settings of the form's values. */
+  private formProfile(): IProfileSettings {
+    const f = this.form.getRawValue();
+    return { frequency: f.frequency, coreVoltage: f.coreVoltage, fans: this.fansOf(f) };
+  }
+
+  /** Profile settings as a string to compare, numbers typed in as text included. */
+  private profileKey(s: IProfileSettings): string {
+    const n = (v: any) => Number(v);
+    return JSON.stringify({
+      frequency: n(s.frequency),
+      coreVoltage: n(s.coreVoltage),
+      fans: (s.fans ?? []).map(f => ({
+        mode: n(f.mode), manualSpeed: n(f.manualSpeed), overheatTemp: n(f.overheatTemp),
+        pid: [n(f.pid?.targetTemp), n(f.pid?.p), n(f.pid?.i), n(f.pid?.d)],
+      })),
+    });
+  }
+
+  /** The mining settings of the form differ from the device's saved ones. */
+  public get miningUnapplied(): boolean {
+    return !!this.form && this.savedProfile !== null && this.profileKey(this.formProfile()) !== this.savedProfile;
+  }
+
+  /** Shows a profile picked in the dropdown in the form, without applying it. */
+  public showProfile(s: IProfileSettings): void {
+    const set = (name: string, v: any) => {
+      if (v !== undefined && v !== null) this.form.controls[name]?.setValue(v);
+    };
+    set('frequency', s.frequency);
+    set('coreVoltage', s.coreVoltage);
+    const names = [
+      ['autofanspeed', 'manualFanSpeed', 'overheat_temp', 'pidTargetTemp', 'pidP', 'pidI', 'pidD'],
+      ['fan1Mode', 'fan1ManualSpeed', 'fan1OverheatTemp', 'fan1PidTargetTemp', 'fan1PidP', 'fan1PidI', 'fan1PidD'],
+    ];
+    (s.fans ?? []).slice(0, this.fanCount).forEach((f, i) => {
+      const [mode, manual, overheat, target, p, ii, d] = names[i];
+      set(mode, f.mode);
+      set(manual, f.manualSpeed);
+      set(overheat, f.overheatTemp);
+      set(target, f.pid?.targetTemp);
+      set(p, f.pid?.p);
+      set(ii, f.pid?.i);
+      set(d, f.pid?.d);
+    });
+    this.buildAsicOptions();
+  }
 
   public updateSystem(totp?: string) {
     const f = this.form.getRawValue();
@@ -632,7 +684,11 @@ export class EditComponent implements OnInit {
   public setDevToolsOpen(supportLevel: number) {
     this.supportLevel = supportLevel;
     console.log('Advanced Mode:', supportLevel);
+    this.buildAsicOptions();
+  }
 
+  /** The frequency and voltage lists, with the form's values as "(custom)" entries if needed. */
+  private buildAsicOptions(): void {
     const freqBase = this.asicFrequencyValues.map(v => {
       let suffix = '';
       if (v === this.defaultFrequency) suffix = ' (default)';
@@ -757,6 +813,7 @@ export class EditComponent implements OnInit {
   }
 
   private runSaveWithOptionalOtp(): void {
+    const saving = this.profileKey(this.formProfile());
     this.otpAuth.ensureOtp$(
       this.uri,
       this.translate.instant('SECURITY.OTP_TITLE'),
@@ -769,6 +826,7 @@ export class EditComponent implements OnInit {
       )
       .subscribe({
         next: () => {
+          this.savedProfile = saving;
           this.toastrService.success('Success!', 'Saved.');
         },
         error: (err: HttpErrorResponse) => {

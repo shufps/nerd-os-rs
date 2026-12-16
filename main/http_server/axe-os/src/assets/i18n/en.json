@@ -668,6 +668,7 @@
     "APPLIED": "Profile \"{{name}}\" applied",
     "APPLY_FAILED": "Applying the profile failed",
     "INVALID": "Some values are invalid, the profile was not saved",
+    "UNAPPLIED": "Not applied yet: Save or Apply puts these values on the miner",
     "HELP": "A profile stores frequency, core voltage and the fan settings (not the pools). \"+\" saves the values entered below as a new profile without applying them; applying one takes effect without a restart, e.g. faster with a solar surplus or quieter at night. Home automation (no OTP): POST /api/v2/profiles/apply {\"id\": n}"
   }
 }

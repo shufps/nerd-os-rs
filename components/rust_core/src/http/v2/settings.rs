@@ -36,6 +36,10 @@ pub struct SettingsPool {
     pub coinbase_verify_force: bool,
     /// GBT: kB of transactions per block
     pub gbt_block_size: u16,
+    /// Stratum Local: optional Bitcoin payout address (Open Mode)
+    pub sl_payout: Option<CString>,
+    /// Stratum Local: optional coinbase graffiti tag
+    pub sl_graffiti: Option<CString>,
 }
 
 /// `v2_settings_t`: the values of `GET /api/v2/settings`.
@@ -134,7 +138,9 @@ pub fn v2_settings(s: &V2Settings) -> Json {
                 .uint("coinbaseVerifyMode", p.coinbase_verify_mode as u64)
                 .float("coinbaseMaxFee", p.coinbase_max_fee as f32 / 10.0)
                 .bool("coinbaseVerifyForce", p.coinbase_verify_force)
-                .uint("gbtBlockSize", p.gbt_block_size as u64);
+                .uint("gbtBlockSize", p.gbt_block_size as u64)
+                .cstr("slPayout", p.sl_payout.as_deref())
+                .cstr("slGraffiti", p.sl_graffiti.as_deref());
             o.into()
         })
         .collect();
@@ -238,6 +244,8 @@ pub fn settings_v2(doc: &Json) -> Vec<Write> {
                 i,
                 uint(p("gbtBlockSize"), cfg::GBT_BLOCK_FULL_KB as u64),
             );
+            out.text(S::SlPayout, i, string(p("slPayout")));
+            out.text(S::SlGraffiti, i, string(p("slGraffiti")));
         }
     }
     out.0
@@ -260,6 +268,8 @@ pub(crate) fn v2_settings_doc() -> crate::util::ajson::Json {
     let urls = [cfg::stratum_url(0), cfg::stratum_url(1)];
     let users = [cfg::stratum_user(0), cfg::stratum_user(1)];
     let sv2 = [cfg::sv2_authority_pubkey(0), cfg::sv2_authority_pubkey(1)];
+    let sl_pay = [cfg::sl_payout(0), cfg::sl_payout(1)];
+    let sl_graf = [cfg::sl_graffiti(0), cfg::sl_graffiti(1)];
     let hostname = cfg::hostname();
     let ssid = cfg::wifi_ssid();
     let mempool_url = cfg::mempool_url();
@@ -302,6 +312,8 @@ pub(crate) fn v2_settings_doc() -> crate::util::ajson::Json {
         pool.coinbase_max_fee = cfg::coinbase_max_fee(p);
         pool.coinbase_verify_force = cfg::coinbase_verify_force(p);
         pool.gbt_block_size = cfg::gbt_block_kb(p);
+        pool.sl_payout = Some(sl_pay[p].clone());
+        pool.sl_graffiti = Some(sl_graf[p].clone());
         pool.port = cfg::stratum_port(p);
         pool.enonce_subscribe = cfg::stratum_enonce_subscribe(p);
         pool.tls = cfg::stratum_tls(p);

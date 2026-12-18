@@ -93,6 +93,12 @@ pub fn sv2_channel_type(i: usize) -> u16 {
 pub fn sv2_require_auth(i: usize) -> bool {
     flag(pool(i, b"sv2_reqauth", b"fbsv2_reqauth"), 0)
 }
+pub fn sl_payout(i: usize) -> CString {
+    s(pool(i, b"sl_payout", b"fbsl_payout"), "")
+}
+pub fn sl_graffiti(i: usize) -> CString {
+    s(pool(i, b"sl_graffiti", b"fbsl_graffiti"), "")
+}
 pub fn coinbase_verify_mode(i: usize) -> u16 {
     u16v(pool(i, b"cb_verify_mode", b"fb_cb_vfy_mode"), 0)
 }

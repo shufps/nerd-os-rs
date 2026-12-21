@@ -710,6 +710,7 @@ These endpoints remain on v1 for backwards compatibility (Swarm discovery across
 | `POST` | `/api/system/OTAWWW` | Upload web UI binary |
 | `POST` | `/api/system/OTA/github` | One-click GitHub OTA update |
 | `GET` | `/api/system/OTA/github` | Get GitHub OTA update status |
+| `GET` | `/api/ws` | WebSocket streaming the device log, see below |
 
 #### `GET /api/system/asic`
 
@@ -751,6 +752,16 @@ Resets the session stats: shares, session best difficulty, pool errors and block
 | Param | Type | Description |
 |---|---|---|
 | `allTime` | `1` / `true` | Optional. Also resets the persisted all-time stats (best difficulty, total found blocks). This cannot be undone and requires OTP when it is enabled. |
+
+#### `GET /api/ws`
+
+A WebSocket that streams the device log, as shown in the log view of the System page of the web UI. After the handshake, every log line is sent as a text frame (with its trailing newline). Only one client receives the log at a time: a new connection takes over from the previous one. A CLOSE frame from the client stops the forwarding.
+
+Lines are buffered in a queue of 128; when the queue is full, new lines are dropped. Messages sent by the client other than CLOSE are ignored. **No OTP**; the same network check as the other API endpoints applies (a client outside the private network gets `401`).
+
+```sh
+websocat ws://<device-ip>/api/ws
+```
 
 ---
 

@@ -15,10 +15,6 @@ which is in feature freeze (security fixes only). Both share the partition
 layout and the settings stored on the device, so a device keeps its settings
 when it switches with the web flasher.
 
-> [!NOTE]
-> The current release is a release candidate (2.0.0-rc.3): feature complete,
-> only fixes until the stable 2.0.0.
-
 ## Supported boards
 
 | Device | `BOARD` | ASIC |

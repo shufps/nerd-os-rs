@@ -21,7 +21,8 @@
     "ERROR": "Error",
     "SUCCESS": "Éxito",
     "JUST_NOW": "Ahora mismo",
-    "SHUTDOWN": "El minero se ha apagado."
+    "SHUTDOWN": "El minero se ha apagado.",
+    "INFO": "Información"
   },
   "NAVIGATION": {
     "HOME": "Inicio",

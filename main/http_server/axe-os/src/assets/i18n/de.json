@@ -21,7 +21,8 @@
     "ERROR": "Fehler",
     "SUCCESS": "Erfolg",
     "JUST_NOW": "Gerade eben",
-    "SHUTDOWN": "Der Miner wurde heruntergefahren."
+    "SHUTDOWN": "Der Miner wurde heruntergefahren.",
+    "INFO": "Information"
   },
   "NAVIGATION": {
     "HOME": "Startseite",

@@ -21,7 +21,8 @@
     "ERROR": "Eroare",
     "SUCCESS": "Succes",
     "JUST_NOW": "Tocmai acum",
-    "SHUTDOWN": "Minerul a fost oprit."
+    "SHUTDOWN": "Minerul a fost oprit.",
+    "INFO": "Informație"
   },
   "NAVIGATION": {
     "HOME": "Acasă",

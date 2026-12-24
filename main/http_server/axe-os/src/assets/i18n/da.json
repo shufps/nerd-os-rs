@@ -21,7 +21,8 @@
     "ERROR": "Fejl",
     "SUCCESS": "Succes",
     "JUST_NOW": "Lige nu",
-    "SHUTDOWN": "Mineren er blevet lukket ned."
+    "SHUTDOWN": "Mineren er blevet lukket ned.",
+    "INFO": "Information"
   },
   "NAVIGATION": {
     "HOME": "Hjem",

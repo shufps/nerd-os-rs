@@ -21,7 +21,8 @@
     "ERROR": "错误",
     "SUCCESS": "成功",
     "JUST_NOW": "刚刚",
-    "SHUTDOWN": "矿机已关机。"
+    "SHUTDOWN": "矿机已关机。",
+    "INFO": "提示"
   },
   "NAVIGATION": {
     "HOME": "首页",

@@ -21,7 +21,8 @@
     "ERROR": "Błąd",
     "SUCCESS": "Sukces",
     "JUST_NOW": "Właśnie teraz",
-    "SHUTDOWN": "Koparka została wyłączona."
+    "SHUTDOWN": "Koparka została wyłączona.",
+    "INFO": "Informacja"
   },
   "NAVIGATION": {
     "HOME": "Strona główna",

@@ -21,7 +21,8 @@
     "ERROR": "Error",
     "SUCCESS": "Success",
     "JUST_NOW": "Just now",
-    "SHUTDOWN": "Miner has been shut down."
+    "SHUTDOWN": "Miner has been shut down.",
+    "INFO": "Info"
   },
   "NAVIGATION": {
     "HOME": "Home",

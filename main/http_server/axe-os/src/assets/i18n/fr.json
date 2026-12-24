@@ -21,7 +21,8 @@
     "ERROR": "Erreur",
     "SUCCESS": "Succès",
     "JUST_NOW": "À l'instant",
-    "SHUTDOWN": "Le mineur a été arrêté."
+    "SHUTDOWN": "Le mineur a été arrêté.",
+    "INFO": "Information"
   },
   "NAVIGATION": {
     "HOME": "Accueil",

@@ -39,7 +39,9 @@ use crate::pool::coinbase_verify::{Outcome, VerifyConfig};
 use crate::pool::dispatch::{self as dispatch, V1Hooks, V2Hooks};
 use crate::pool::gbt_client::{self, Session as GbtSession};
 use crate::pool::stats;
-use crate::pool::stratum_config::{PoolConfig, PROTOCOL_GBT, PROTOCOL_V2};
+use crate::pool::stratum_config::{PoolConfig, PROTOCOL_GBT, PROTOCOL_SL, PROTOCOL_V2};
+use crate::pool::stratum_local::connection::{self as sl, FrameIo as SlFrameIo};
+use crate::pool::stratum_local::session::{Event as SlEvent, Session as SlSession};
 use crate::pool::stratum_task::Family;
 use crate::pool::stratum_transport::{Kind, Transport};
 use crate::pool::stratum_v1::connection::{self as v1, Io, Transfer};
@@ -246,6 +248,12 @@ enum Proto {
         /// the node's address and port of the current connection
         node: Mutex<(String, u16)>,
     },
+    /// Stratum Local (`stratum_local/`) over plaintext TCP or TLS
+    Sl {
+        tcp: Transport,
+        tls: Transport,
+        session: Box<Mutex<SlSession>>,
+    },
 }
 
 impl Proto {
@@ -256,6 +264,13 @@ impl Proto {
                 tcp: Transport::new(Kind::Tcp),
                 session: Box::new(Mutex::new(GbtSession::new(Vec::new(), Vec::new()))),
                 node: Mutex::new((String::new(), 0)),
+            };
+        }
+        if protocol == PROTOCOL_SL {
+            return Proto::Sl {
+                tcp: Transport::new(Kind::Tcp),
+                tls: Transport::new(Kind::Tls),
+                session: Box::new(Mutex::new(SlSession::new(String::new(), Vec::new()))),
             };
         }
         if protocol == PROTOCOL_V2 {
@@ -279,13 +294,14 @@ impl Proto {
             Proto::V1 { .. } => 0,
             Proto::V2 { .. } => PROTOCOL_V2,
             Proto::Gbt { .. } => PROTOCOL_GBT,
+            Proto::Sl { .. } => PROTOCOL_SL,
         }
     }
 
-    /// The transport of the connection (`tls`: v1 over TLS).
+    /// The transport of the connection (`tls`: v1/SL over TLS).
     fn transport(&self, tls: bool) -> &Transport {
         match self {
-            Proto::V1 { tcp, tls: t, .. } => {
+            Proto::V1 { tcp, tls: t, .. } | Proto::Sl { tcp, tls: t, .. } => {
                 if tls {
                     t
                 } else {
@@ -379,6 +395,7 @@ impl Task {
                 match protocol {
                     PROTOCOL_V2 => "Stratum v2",
                     PROTOCOL_GBT => "Bitcoin Core (getblocktemplate)",
+                    PROTOCOL_SL => "Stratum Local",
                     _ => "Stratum v1",
                 }
             );
@@ -599,6 +616,28 @@ impl Task {
                     log!(Error, self.tag, "Failed to send share");
                 }
             }
+            Proto::Sl { session, .. } => {
+                let transport = self.transport(&proto);
+                if !transport.is_connected() {
+                    log!(Error, self.tag, "Cannot submit share: no connection");
+                    return;
+                }
+                let frame = lock(session).build_submit(
+                    job_id.to_bytes(),
+                    extranonce2.to_bytes(),
+                    ntime,
+                    nonce,
+                    version_rolled,
+                    now_us(),
+                );
+                let Some(frame) = frame else {
+                    log!(Error, self.tag, "Failed to build Stratum Local SubmitShare");
+                    return;
+                };
+                if transport.send(&frame) != frame.len() as c_int {
+                    log!(Error, self.tag, "Failed to send Stratum Local share");
+                }
+            }
         }
     }
 }
@@ -685,7 +724,7 @@ impl crate::pool::stratum_task::Hooks for Ctx {
         let t = self.t;
         // the transport of this connection
         match &*self.proto {
-            Proto::V1 { .. } => t.tls.store(lock(&t.config).tls, Release),
+            Proto::V1 { .. } | Proto::Sl { .. } => t.tls.store(lock(&t.config).tls, Release),
             Proto::V2 { noise, .. } => t.configure_noise(noise),
             // HTTP requests per call: only the address is kept
             Proto::Gbt { node, .. } => {
@@ -720,6 +759,7 @@ impl crate::pool::stratum_task::Hooks for Ctx {
                 self.v2_loop(session)
             }
             Proto::Gbt { session, node, .. } => self.gbt_loop(session, node),
+            Proto::Sl { session, .. } => self.sl_loop(session),
         }
     }
     fn count_pool_error(&mut self) {
@@ -829,6 +869,39 @@ impl Ctx {
         if let Some(e) = gbt_client::run(&mut rpc, &mut hooks, session, t.tag) {
             log!(Error, t.tag, "GBT: {e}");
         }
+    }
+
+    fn sl_loop(&self, session: &Mutex<SlSession>) {
+        let t = self.t;
+        t.setup_failed.store(false, Release);
+        let (user, sl_payout, graffiti) = {
+            let cfg = lock(&t.config);
+            (
+                cfg.user.to_string_lossy().into_owned(),
+                cfg.sl_payout.to_string_lossy().into_owned(),
+                cfg.sl_graffiti.to_bytes().to_vec(),
+            )
+        };
+        let payout_address = if !sl_payout.trim().is_empty() {
+            sl_payout.trim()
+        } else {
+            gbt_client::payout_address(&user)
+        };
+        let agent = sys::bapi_mining_agent().to_string_lossy();
+        let setup = sl::Setup {
+            user: &user,
+            agent: &agent,
+            nominal_hash_rate: 0,
+            payout_address,
+            graffiti,
+        };
+        let mut hooks = SlLoop { c: self, session };
+        sl::run(
+            &mut SlIo(t.transport(&self.proto)),
+            &mut hooks,
+            &setup,
+            session,
+        );
     }
 }
 
@@ -1037,38 +1110,155 @@ impl V2Hooks for V2Loop<'_> {
         extranonce_size: u8,
         pool_difficulty: u32,
     ) {
-        let c = self.c;
-        c.m.work_arrived(c.t);
-        // SV2: coinbase_prefix | extranonce_prefix | extranonce2 | suffix; the
-        // verification gets coinbase_1 = prefix + extranonce_prefix, an empty
-        // extranonce1 and the full extranonce size, so that coinbase_2 (the
-        // suffix) starts with the nSequence; an empty suffix has no outputs
-        // and fails the verification
-        if !job.coinbase_prefix.is_empty() {
-            let en_len = job.extranonce_prefix.len().min(32);
-            let mut c1 = crate::util::cutil::to_hex(&job.coinbase_prefix);
-            c1 += &crate::util::cutil::to_hex(&job.extranonce_prefix[..en_len]);
-            let c2 = crate::util::cutil::to_hex(&job.coinbase_suffix);
-            if let (Ok(c1), Ok(c2)) = (CString::new(c1), CString::new(c2)) {
-                c.m.process_coinbase_v2(
-                    c.t.pool,
-                    &c1,
-                    &c2,
-                    job.version,
-                    job.nbits,
-                    extranonce_size as i32,
-                );
-                c.m.note_job(c.t.pool as c_int, job.job_id.to_string().as_bytes());
-            }
-        }
-        crate::mining::jobs::sv2_extended(
-            c.t.pool as c_int,
+        self.c.dispatch_extended_job(
             job,
             clean,
             extranonce_size,
             SV2_VERSION_MASK,
             pool_difficulty,
         );
+    }
+}
+
+impl Ctx {
+    /// Shared coinbase verification + job dispatch for SV2 and Stratum Local.
+    fn dispatch_extended_job(
+        &self,
+        job: ExtendedJob,
+        clean: bool,
+        extranonce_size: u8,
+        version_mask: u32,
+        pool_difficulty: u32,
+    ) {
+        self.m.work_arrived(self.t);
+        if !job.coinbase_prefix.is_empty() {
+            let en_len = job.extranonce_prefix.len().min(32);
+            let mut c1 = crate::util::cutil::to_hex(&job.coinbase_prefix);
+            c1 += &crate::util::cutil::to_hex(&job.extranonce_prefix[..en_len]);
+            let c2 = crate::util::cutil::to_hex(&job.coinbase_suffix);
+            if let (Ok(c1), Ok(c2)) = (CString::new(c1), CString::new(c2)) {
+                self.m.process_coinbase_v2(
+                    self.t.pool,
+                    &c1,
+                    &c2,
+                    job.version,
+                    job.nbits,
+                    extranonce_size as i32,
+                );
+                self.m
+                    .note_job(self.t.pool as c_int, job.job_id.to_string().as_bytes());
+            }
+        }
+        crate::mining::jobs::sv2_extended(
+            self.t.pool as c_int,
+            job,
+            clean,
+            extranonce_size,
+            version_mask,
+            pool_difficulty,
+        );
+    }
+}
+
+/// Stratum Local frames through the TCP or TLS transport.
+struct SlIo<'a>(&'a Transport);
+
+impl SlFrameIo for SlIo<'_> {
+    fn wait_readable(&mut self, ms: u32) -> Readiness {
+        self.0.poll_read(ms)
+    }
+    fn send(&mut self, data: &[u8]) -> bool {
+        let mut sent = 0usize;
+        while sent < data.len() {
+            let n = self.0.send(&data[sent..]);
+            if n <= 0 {
+                return false;
+            }
+            sent += n as usize;
+        }
+        true
+    }
+    fn recv_exact(&mut self, buf: &mut [u8]) -> bool {
+        let mut got = 0usize;
+        while got < buf.len() {
+            let n = self.0.recv(&mut buf[got..]);
+            if n <= 0 {
+                return false;
+            }
+            got += n as usize;
+        }
+        true
+    }
+}
+
+struct SlLoop<'a> {
+    c: &'a Ctx,
+    session: &'a Mutex<SlSession>,
+}
+
+impl sl::Hooks for SlLoop<'_> {
+    fn exit_requested(&mut self) -> bool {
+        let t = self.c.t;
+        t.stop.load(Acquire)
+            || t.reconnect.load(Acquire)
+            || crate::power::mgmt::is_shutdown()
+            || crate::mining::pause::pools_paused()
+    }
+    fn connected(&mut self) {}
+    fn drain_events(&mut self) {
+        let c = self.c;
+        let pool = c.t.pool as c_int;
+        loop {
+            let ev = lock(self.session).pop_event();
+            let Some(ev) = ev else { break };
+            match ev {
+                SlEvent::NetworkDifficulty(nbits) => {
+                    c.m.stats.with(|s| s.set_network_difficulty(pool, nbits));
+                }
+                SlEvent::PoolDifficulty(diff) => {
+                    c.m.stats.with(|s| s.set_pool_difficulty(pool, diff));
+                }
+                SlEvent::Job {
+                    job,
+                    clean,
+                    extranonce_size,
+                    version_mask,
+                    difficulty,
+                } => {
+                    c.t.valid_notify.store(true, Release);
+                    c.dispatch_extended_job(job, clean, extranonce_size, version_mask, difficulty);
+                }
+                SlEvent::ShareResult {
+                    accepted,
+                    block_found,
+                    latency_us,
+                    reason,
+                } => {
+                    if accepted {
+                        log!(
+                            Info,
+                            c.t.tag,
+                            "Stratum Local share accepted (block_found={block_found}, rtt_us={:?})",
+                            latency_us
+                        );
+                    } else {
+                        log!(Warn, c.t.tag, "Stratum Local share rejected: {reason}");
+                    }
+                    c.m.stats.with(|s| s.share_result(pool, accepted, now_us()));
+                }
+                SlEvent::SetupFailed(msg) => {
+                    log!(Error, c.t.tag, "Stratum Local setup failed: {msg}");
+                    c.t.setup_failed.store(true, Release);
+                }
+            }
+        }
+        c.t.log_stack_low();
+    }
+    fn setup_failed(&mut self) -> bool {
+        self.c.t.setup_failed.load(Acquire)
+    }
+    fn now_us(&mut self) -> u64 {
+        now_us()
     }
 }
 
@@ -1134,8 +1324,8 @@ impl V1Hooks for DispatchCtx<'_> {
             return;
         }
         let c = &self.cfg[pool as usize];
-        // Stratum v2 pools are verified in V2Loop::extended_job()
-        if c.is_sv2() {
+        // Stratum v2 and Stratum Local pools are verified in their own loops
+        if c.is_sv2() || c.is_sl() {
             return;
         }
         let vc = verify_config(pool);
@@ -1352,6 +1542,11 @@ impl Manager {
         // needs it
         let cfg = self.lock();
         let vc = verify_config(pool as c_int);
+        let verify_user = if cfg[pool].is_sl() && !cfg[pool].sl_payout.is_empty() {
+            cfg[pool].sl_payout.to_bytes()
+        } else {
+            cfg[pool].user.to_bytes()
+        };
         let o = self.coinbase.process_v2(
             pool as c_int,
             c1.to_bytes(),
@@ -1359,7 +1554,7 @@ impl Manager {
             version,
             nbits,
             (b"", extranonce2_len),
-            Some(cfg[pool].user.to_bytes()),
+            Some(verify_user),
             vc,
         );
         self.apply_verify_outcome(&cfg, pool as c_int, &o);
@@ -2161,6 +2356,7 @@ mod tests {
         drop(v1);
         // GBT, and back
         assert_eq!(t.switch_protocol(PROTOCOL_GBT).protocol(), PROTOCOL_GBT);
+        assert_eq!(t.switch_protocol(PROTOCOL_SL).protocol(), PROTOCOL_SL);
         assert_eq!(t.switch_protocol(0).protocol(), 0);
         assert_eq!(t.proto().protocol(), 0);
     }

@@ -256,6 +256,8 @@ export class EditComponent implements OnInit {
           coinbaseMaxFee: [info.pools[0].coinbaseMaxFee ?? 3.0],
           coinbaseVerifyForce: [info.pools[0].coinbaseVerifyForce ?? false],
           gbtBlockSize: [info.pools[0].gbtBlockSize ?? 512],
+          slPayout: [info.pools[0].slPayout ?? ''],
+          slGraffiti: [info.pools[0].slGraffiti ?? ''],
 
           fallbackStratumURL: [info.pools[1].url, [
             Validators.pattern(/^(?!.*stratum\+tcp:\/\/).*$/),
@@ -274,6 +276,8 @@ export class EditComponent implements OnInit {
           fallbackCoinbaseMaxFee: [info.pools[1].coinbaseMaxFee ?? 3],
           fallbackCoinbaseVerifyForce: [info.pools[1].coinbaseVerifyForce ?? false],
           fallbackGbtBlockSize: [info.pools[1].gbtBlockSize ?? 512],
+          fallbackSlPayout: [info.pools[1].slPayout ?? ''],
+          fallbackSlGraffiti: [info.pools[1].slGraffiti ?? ''],
 
           hostname: [info.hostname, [Validators.required]],
           ssid: [info.ssid, [Validators.required]],
@@ -361,15 +365,34 @@ export class EditComponent implements OnInit {
         this.updateFan1FieldStates();
         this.savedProfile = this.profileKey(this.formProfile());
 
-        // the usual port with the protocol: a node's RPC (8332) or Stratum
-        // (3333), unless one was entered by hand
-        for (const [proto, port] of [['stratumProtocol', 'stratumPort'], ['fallbackStratumProtocol', 'fallbackStratumPort']]) {
+        // the usual port with the protocol: a node's RPC (8332), Stratum Local
+        // (3332 plain / 4332 TLS), or Stratum (3333), unless one was entered by hand
+        const defaultPorts = new Set([3333, 8332, 3332, 4332]);
+        for (const [proto, port, tls] of [
+          ['stratumProtocol', 'stratumPort', 'stratumTLS'],
+          ['fallbackStratumProtocol', 'fallbackStratumPort', 'fallbackStratumTLS'],
+        ]) {
           this.form.controls[proto].valueChanges.subscribe((v) => {
             const c = this.form.controls[port];
-            if (v === 2 && Number(c.value) === 3333) {
+            if (!defaultPorts.has(Number(c.value))) {
+              return;
+            }
+            if (v === 2) {
               c.setValue(8332);
-            } else if (v !== 2 && Number(c.value) === 8332) {
+            } else if (v === 3) {
+              c.setValue(this.form.controls[tls].value ? 4332 : 3332);
+            } else {
               c.setValue(3333);
+            }
+          });
+          this.form.controls[tls].valueChanges.subscribe((useTls) => {
+            if (this.form.controls[proto].value !== 3) {
+              return;
+            }
+            const c = this.form.controls[port];
+            const cur = Number(c.value);
+            if (cur === 3332 || cur === 4332) {
+              c.setValue(useTls ? 4332 : 3332);
             }
           });
         }
@@ -564,6 +587,8 @@ export class EditComponent implements OnInit {
       coinbaseMaxFee: f.coinbaseMaxFee,
       coinbaseVerifyForce: !!f.coinbaseVerifyForce,
       gbtBlockSize: f.gbtBlockSize,
+      slPayout: f.slPayout,
+      slGraffiti: f.slGraffiti,
     };
     if (f.stratumPassword !== '*****') pool0.password = f.stratumPassword;
 
@@ -581,6 +606,8 @@ export class EditComponent implements OnInit {
       coinbaseMaxFee: f.fallbackCoinbaseMaxFee,
       coinbaseVerifyForce: !!f.fallbackCoinbaseVerifyForce,
       gbtBlockSize: f.fallbackGbtBlockSize,
+      slPayout: f.fallbackSlPayout,
+      slGraffiti: f.fallbackSlGraffiti,
     };
     if (f.fallbackStratumPassword !== '*****') pool1.password = f.fallbackStratumPassword;
 
@@ -840,6 +867,11 @@ export class EditComponent implements OnInit {
     return this.form?.get(i === 0 ? 'stratumProtocol' : 'fallbackStratumProtocol')?.value === 2;
   }
 
+  /** The pool uses Stratum Local (protocol 3). */
+  public isSl(i: 0 | 1): boolean {
+    return this.form?.get(i === 0 ? 'stratumProtocol' : 'fallbackStratumProtocol')?.value === 3;
+  }
+
   /** The translation key of a pool field's label or hint (HOST, HOST_HINT,
    *  PORT, USER, PASSWORD): a node's for solo mining, else Stratum's. */
   public poolLabel(i: 0 | 1, key: string): string {
@@ -849,7 +881,7 @@ export class EditComponent implements OnInit {
   public poolTabHeader(i: 0 | 1) {
     const protoKey = i === 0 ? 'stratumProtocol' : 'fallbackStratumProtocol';
     const proto = this.form?.get(protoKey)?.value;
-    const protoLabel = proto === 2 ? ' (GBT)' : proto === 1 ? ' (SV2)' : ' (SV1)';
+    const protoLabel = proto === 3 ? ' (SL)' : proto === 2 ? ' (GBT)' : proto === 1 ? ' (SV2)' : ' (SV1)';
     // solo mining against a node: no Stratum
     const kind = proto === 2 ? '_POOL' : '_STRATUM_POOL';
 
@@ -876,6 +908,8 @@ export class EditComponent implements OnInit {
       ['sv2AuthorityPubkey',      'fallbackSv2AuthorityPubkey'],
       ['sv2ChannelType',          'fallbackSv2ChannelType'],
       ['sv2RequireAuth',          'fallbackSv2RequireAuth'],
+      ['slPayout',                'fallbackSlPayout'],
+      ['slGraffiti',              'fallbackSlGraffiti'],
       ['coinbaseVerifyMode',      'fallbackCoinbaseVerifyMode'],
       ['coinbaseMaxFee',          'fallbackCoinbaseMaxFee'],
       ['coinbaseVerifyForce',     'fallbackCoinbaseVerifyForce'],

@@ -189,6 +189,12 @@
         width: 80px;
     }
 
+    // Save and Restart: grow with longer translations
+    button[status="danger"] {
+        width: auto;
+        min-width: 80px;
+    }
+
     .unsafe-setting {
         background-color: rgba(255, 0, 0, 0.2) !important; // Light red
         border: 2px solid red !important;

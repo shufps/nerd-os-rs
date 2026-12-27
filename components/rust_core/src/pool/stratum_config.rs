@@ -15,6 +15,8 @@ use crate::config::sdkconfig as k;
 pub const PROTOCOL_V2: u16 = 1;
 /// solo mining against a Bitcoin Core node (`getblocktemplate`, `gbt_client.rs`)
 pub const PROTOCOL_GBT: u16 = 2;
+/// Stratum Local (`stratum_local/`)
+pub const PROTOCOL_SL: u16 = 3;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PoolConfig {
@@ -28,6 +30,8 @@ pub struct PoolConfig {
     pub protocol: u16,
     pub sv2_authority_pubkey: CString,
     pub sv2_require_auth: bool,
+    pub sl_payout: CString,
+    pub sl_graffiti: CString,
 }
 
 fn text(key: &[u8], def: &str) -> CString {
@@ -55,6 +59,8 @@ impl PoolConfig {
                 protocol: config::get_u16(b"sv2_proto", 0),
                 sv2_authority_pubkey: text(b"sv2_auth_pk", ""),
                 sv2_require_auth: config::get_u16(b"sv2_reqauth", 0) != 0,
+                sl_payout: text(b"sl_payout", ""),
+                sl_graffiti: text(b"sl_graffiti", ""),
             }
         } else {
             PoolConfig {
@@ -71,6 +77,8 @@ impl PoolConfig {
                 protocol: config::get_u16(b"fbsv2_proto", 0),
                 sv2_authority_pubkey: text(b"fbsv2_authpk", ""),
                 sv2_require_auth: config::get_u16(b"fbsv2_reqauth", 0) != 0,
+                sl_payout: text(b"fbsl_payout", ""),
+                sl_graffiti: text(b"fbsl_graffiti", ""),
             }
         }
     }
@@ -91,6 +99,10 @@ impl PoolConfig {
 
     pub fn is_sv2(&self) -> bool {
         self.protocol == PROTOCOL_V2
+    }
+
+    pub fn is_sl(&self) -> bool {
+        self.protocol == PROTOCOL_SL
     }
 
     /// The connection is encrypted: SV2 (Noise) or Stratum V1 with TLS. The
@@ -146,6 +158,8 @@ mod tests {
             protocol,
             sv2_authority_pubkey: CString::default(),
             sv2_require_auth: false,
+            sl_payout: CString::default(),
+            sl_graffiti: CString::default(),
         };
         // (protocol, tls flag) -> encrypted
         for (protocol, tls, want) in [
@@ -156,6 +170,9 @@ mod tests {
             // a TLS flag left from a V1 pool: solo mining is plain HTTP
             (PROTOCOL_GBT, true, false),
             (PROTOCOL_GBT, false, false),
+            // Stratum Local supports both plaintext TCP and TLS
+            (PROTOCOL_SL, false, false),
+            (PROTOCOL_SL, true, true),
         ] {
             assert_eq!(p(protocol, tls).encrypted(), want, "{protocol} {tls}");
         }

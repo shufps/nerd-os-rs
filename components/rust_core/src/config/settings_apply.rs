@@ -127,6 +127,8 @@ pub fn apply(w: &Write, applied: &mut Applied, pid_use_max: bool, s: &mut impl S
         ShowBlockFound => s.set_u16(b"block_found_en", b),
         HeartbeatHours => s.set_u16(b"alrt_hb_intv", u16v),
         GbtBlockSize => s.set_u16(pool(b"gbt_blk_kb", b"fb_gbt_blk_kb"), u16v),
+        SlPayout => s.set_str(pool(b"sl_payout", b"fbsl_payout"), text),
+        SlGraffiti => s.set_str(pool(b"sl_graffiti", b"fbsl_graffiti"), text),
         NtpDhcp => s.set_u16(b"ntp_dhcp", b),
         HeaderInfo => s.set_u16(b"hdr_info", b),
         // CAN node commands go to the node, not the config

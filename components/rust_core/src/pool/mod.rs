@@ -17,6 +17,7 @@ pub mod gbt_parse;
 pub mod manager;
 pub mod stats;
 pub mod stratum_config;
+pub mod stratum_local;
 pub mod stratum_task;
 pub mod stratum_transport;
 pub mod stratum_v1;

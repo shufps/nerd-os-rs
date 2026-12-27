@@ -288,7 +288,9 @@ Full device configuration. Used by the Settings page.
       "coinbaseVerifyMode": 1,
       "coinbaseMaxFee": 3.0,
       "coinbaseVerifyForce": false,
-      "gbtBlockSize": 512
+      "gbtBlockSize": 512,
+      "slPayout": "",
+      "slGraffiti": ""
     },
     { }
   ],
@@ -326,6 +328,9 @@ Fields that are easy to miss:
 - `absMinCoreVoltage` / `absMaxCoreVoltage`: the board's hard limits for `coreVoltage`, in mV. The Settings page uses them to validate the voltage field.
 - `pools[].sv2RequireAuth`: refuse to connect to the pool unless the server certificate is verified against `sv2AuthorityPubkey` (Stratum V2). With no key set, the miner does not connect.
 - `pools[].gbtBlockSize`: solo mining (GBT) with this pool: the largest block in kB of transactions, the most valuable first; 0: empty blocks, 4000: the whole template (default 512). From the next block on.
+- `pools[].protocol`: pool protocol (`0`: Stratum V1, `1`: Stratum V2, `2`: Bitcoin Core `getblocktemplate`, `3`: Stratum Local).
+- `pools[].slPayout`: Stratum Local optional Bitcoin payout address for Open Mode (falls back to `pools[].user` when empty; ignored in Server-Managed mode).
+- `pools[].slGraffiti`: Stratum Local optional coinbase graffiti tag inserted when the server grants a graffiti budget.
 - `pidUseMax`: the PID loop follows the highest of the ASIC and voltage regulator temperatures. Only present on boards that support it.
 - `headerInfo`: show the miner's hostname, IP and active pools in the header of the web UI (off by default).
 - `ntpDhcp`: use the NTP server the router announces via DHCP (option 42) instead of pool.ntp.org/1.pool.ntp.org; then no public time server is asked (the public pool only if the router announces none). Off by default. Read at boot (takes effect after a restart).

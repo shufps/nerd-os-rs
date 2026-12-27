@@ -89,6 +89,8 @@ pub enum Setting {
     GbtBlockSize = 67,
     NtpDhcp = 68,
     HeaderInfo = 69,
+    SlPayout = 70,
+    SlGraffiti = 71,
 }
 
 /// A value for a setter: numbers and bools as `num`, strings as `text`

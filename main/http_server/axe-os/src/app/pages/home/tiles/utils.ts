@@ -332,6 +332,7 @@ export function protoLabel(protocol: number | null | undefined): string {
   switch (protocol) {
     case 1: return 'SV2';
     case 2: return 'GBT';
+    case 3: return 'SL';
     default: return 'SV1';
   }
 }

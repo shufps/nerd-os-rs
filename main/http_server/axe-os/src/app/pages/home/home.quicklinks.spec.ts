@@ -1,7 +1,9 @@
 import {
   DEFAULT_POOL_ICON_URL,
+  detectPoolMeta,
   getParentDomains,
   getPoolIconCandidates,
+  getQuickLink,
   getPoolIconUrl,
 } from './home.quicklinks';
 
@@ -97,6 +99,29 @@ describe('home.quicklinks', () => {
 
     it('falls back to the default icon when no host can be derived', () => {
       expect(getPoolIconCandidates('')).toEqual([DEFAULT_POOL_ICON_URL]);
+    });
+  });
+
+  describe('MekkaHash', () => {
+    it('links all MekkaHash stratum ports to the wallet stats page', () => {
+      const address = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
+      for (const port of [3333, 3332, 3343, 3342]) {
+        const url = `stratum+tcp://pool.mekkalabs.io:${port}`;
+        expect(detectPoolMeta(url)?.id).toBe('mekkahash');
+        expect(getQuickLink(url, `${address}.worker1`)).toBe(`https://mekkalabs.io/pool?address=${address}`);
+        expect(getQuickLink(url, address)).toBe(`https://mekkalabs.io/pool?address=${address}`);
+      }
+    });
+
+    it('uses the MekkaHash website favicon', () => {
+      expect(getPoolIconCandidates('stratum+tcp://pool.mekkalabs.io:3333')).toEqual([
+        'https://mekkalabs.io/favicon.ico',
+      ]);
+    });
+
+    it('does not match other pools', () => {
+      expect(detectPoolMeta('stratum+tcp://public-pool.io:21496')?.id).toBe('public-pool');
+      expect(detectPoolMeta('stratum+tcp://unknown.example.com:3333')).toBeUndefined();
     });
   });
 

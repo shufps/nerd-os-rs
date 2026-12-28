@@ -366,6 +366,13 @@ const POOLS: PoolMeta[] = [
     match: (h) => h.includes('mining-dutch.nl'),
     quickLink: () => `https://www.mining-dutch.nl`,
     faviconHost: 'www.mining-dutch.nl',
+  },
+  {
+    id: 'mekkahash',
+    name: 'MekkaHash',
+    match: (h) => h.includes('pool.mekkalabs.io'),
+    quickLink: (a) => `https://mekkalabs.io/pool?address=${a}`,
+    faviconHost: 'mekkalabs.io',
   }
 ];
 

@@ -61,6 +61,10 @@ AI-assisted contributions are welcome, with a few rules:
 - **Stratum V2 standard channels are not supported.** CAN, extranonce2 and the
   coinbase verification need extended channels.
 - **New boards** need someone who can test them on real hardware.
+- **Pool quick links** (the link to the pool's stats on the home page) are
+  added for pools that pass the coinbase verification ("honest") and are
+  active: miners and hashrate visible on a public stats page, and the
+  linked page needs no login. Please mention it if you run the pool.
 
 ## Licenses
 

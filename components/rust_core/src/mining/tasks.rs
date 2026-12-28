@@ -207,7 +207,7 @@ pub trait ResultEnv {
         version: u32,
     );
     /// Best difficulty and found block check.
-    fn check_difficulty(&mut self, pool: c_int, difficulty: f64, nbits: u32, job_id: &[u8]);
+    fn check_difficulty(&mut self, pool: c_int, difficulty: f64, nbits: u32);
 }
 
 /// The last 32 nonce/version pairs (`SimpleRing64<32>`), to spot duplicates.
@@ -333,7 +333,7 @@ impl ResultTask {
                 j.version,
             );
         }
-        env.check_difficulty(j.pool_id, diff, j.target, j.job_id().to_bytes());
+        env.check_difficulty(j.pool_id, diff, j.target);
     }
 
     pub fn run(&mut self, env: &mut impl ResultEnv) -> ! {
@@ -433,7 +433,7 @@ mod tests {
             let id = job_id.to_string_lossy().into_owned();
             self.submitted.push((pool, id, nonce, version_rolled));
         }
-        fn check_difficulty(&mut self, pool: c_int, _difficulty: f64, nbits: u32, _job_id: &[u8]) {
+        fn check_difficulty(&mut self, pool: c_int, _difficulty: f64, nbits: u32) {
             self.checked.push((pool, nbits));
         }
     }

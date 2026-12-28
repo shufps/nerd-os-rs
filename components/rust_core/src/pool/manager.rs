@@ -325,8 +325,6 @@ pub struct Task {
     /// since boot plus one; 0: not seen, e.g. the block found at boot)
     block_height: AtomicU32,
     block_seen_s: AtomicU32,
-    /// which jobs belong to the chain the pool mostly mines
-    chain: Mutex<crate::pool::chain_guard::ChainGuard>,
 }
 
 impl Task {
@@ -354,7 +352,6 @@ impl Task {
             timer_due_us: Mutex::new(0),
             block_height: AtomicU32::new(0),
             block_seen_s: AtomicU32::new(0),
-            chain: Mutex::new(Default::default()),
         }
     }
 
@@ -729,8 +726,6 @@ impl crate::pool::stratum_task::Hooks for Ctx {
         // gate new submits before tearing the transport down; the
         // transport's lock covers a submit already inside send()
         self.t.connected.store(false, Release);
-        // the next connection learns the pool's chain anew
-        lock(&self.t.chain).reset();
         self.t.transport(&self.proto).close();
         if paused {
             // no failover for a pause; the work is old after it
@@ -913,7 +908,6 @@ impl gbt_client::Hooks for GbtLoop<'_> {
                 job.nbits,
                 gbt_client::EXTRANONCE2_LEN as i32,
             );
-            c.m.note_job(pool as c_int, job.job_id.to_string().as_bytes());
         }
         c.m.stats.with(|s| {
             s.set_network_difficulty(pool as i32, work.template.bits);
@@ -1058,7 +1052,6 @@ impl V2Hooks for V2Loop<'_> {
                     job.nbits,
                     extranonce_size as i32,
                 );
-                c.m.note_job(c.t.pool as c_int, job.job_id.to_string().as_bytes());
             }
         }
         crate::mining::jobs::sv2_extended(
@@ -1149,9 +1142,6 @@ impl V1Hooks for DispatchCtx<'_> {
             vc,
         );
         self.m.apply_verify_outcome(self.cfg, pool, &o);
-        if !o.parse_failed {
-            self.m.note_job(pool, &n.job_id);
-        }
     }
 }
 
@@ -1653,29 +1643,7 @@ impl Manager {
         crate::services::discord::api::discord_send_best_diff(diff, ev.network_difficulty);
     }
 
-    /// After a new job's coinbase was decoded: whether it belongs to the
-    /// chain the pool mostly mines (`pool/chain_guard.rs`).
-    fn note_job(&self, pool: c_int, job_id: &[u8]) {
-        let height = self.coinbase_info(pool).result.block_height;
-        let Some(t) = self.task((pool & 1) as usize) else {
-            return;
-        };
-        if height == 0 {
-            return;
-        }
-        let mut g = lock(&t.chain);
-        if !g.on_job(job_id, height) {
-            log!(
-                Info,
-                t.tag,
-                "job {} is at height {height}, the pool mostly mines at {}: another chain's job",
-                String::from_utf8_lossy(job_id),
-                g.median().unwrap_or(0)
-            );
-        }
-    }
-
-    pub fn check_found_block(&self, pool: c_int, diff: f64, nbits: u32, job_id: &[u8]) {
+    pub fn check_found_block(&self, pool: c_int, diff: f64, nbits: u32) {
         // solo mining: a block is found when the node accepted it (in the
         // GBT submit), not when a share meets the target
         if self
@@ -1683,23 +1651,6 @@ impl Manager {
             .is_some_and(|t| lock(&t.config).is_gbt())
         {
             return;
-        }
-        // a share beating another chain's (low) difficulty is no block of
-        // the pool's chain
-        if diff >= crate::pool::coinbase::network_difficulty(nbits) {
-            let foreign = self
-                .task((pool & 1) as usize)
-                .and_then(|t| lock(&t.chain).foreign(job_id));
-            if let Some(height) = foreign {
-                log!(
-                    Warn,
-                    TAG,
-                    "share of difficulty {} on job {} of another chain (height {height}): not counted as a block",
-                    crate::util::cutil::fixed(diff, 0),
-                    String::from_utf8_lossy(job_id)
-                );
-                return;
-            }
         }
         self.record_found_block(pool, diff, nbits);
     }
@@ -2029,9 +1980,9 @@ pub(crate) mod api {
         }
     }
 
-    pub fn pool_mgr_check_found_block(pool: c_int, diff: f64, nbits: u32, job_id: &[u8]) {
+    pub fn pool_mgr_check_found_block(pool: c_int, diff: f64, nbits: u32) {
         if let Some(m) = m() {
-            m.check_found_block(pool, diff, nbits, job_id);
+            m.check_found_block(pool, diff, nbits);
         }
     }
 

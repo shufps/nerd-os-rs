@@ -400,12 +400,7 @@ fn handle_nonce(slave_id: u8, nonce: u32, rolled_version: u32, job_id: u8) {
         }
     }
     crate::pool::manager::api::pool_mgr_check_best_diff(j.pool_id, diff, j.target);
-    crate::pool::manager::api::pool_mgr_check_found_block(
-        j.pool_id,
-        diff,
-        j.target,
-        j.job_id().to_bytes(),
-    );
+    crate::pool::manager::api::pool_mgr_check_found_block(j.pool_id, diff, j.target);
 }
 
 fn master_loop() -> ! {

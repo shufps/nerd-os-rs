@@ -390,6 +390,12 @@
                                 <small>{{ 'SETTINGS.GBT_BLOCK_SIZE_HINT' | translate }}</small>
                             </div>
                         </div>
+                        <div class="form-row" *ngIf="isGbt(0) && supportLevel >= 2">
+                            <div class="form-control-wrapper">
+                                <nb-checkbox formControlName="gbtBlockCheck">Check each block with the node</nb-checkbox><br />
+                                <small style="margin-left: 25px;">Developer option: sends the block of each template to the node as a proposal (BIP 23) and logs whether it would accept it.</small>
+                            </div>
+                        </div>
                         <div class="form-row-separator" *ngIf="!isGbt(0)"></div>
                         <ng-container *ngIf="form.controls['stratumProtocol'].value === 1">
                             <!-- Channel type selection hidden for now - set to false to re-enable -->
@@ -521,6 +527,12 @@
                                     <nb-option *ngFor="let o of gbtBlockSizes" [value]="o.kb">{{ o.key ? (o.key | translate) : o.size }} ({{ o.time }})</nb-option>
                                 </nb-select>
                                 <small>{{ 'SETTINGS.GBT_BLOCK_SIZE_HINT' | translate }}</small>
+                            </div>
+                        </div>
+                        <div class="form-row" *ngIf="isGbt(1) && supportLevel >= 2">
+                            <div class="form-control-wrapper">
+                                <nb-checkbox formControlName="fallbackGbtBlockCheck">Check each block with the node</nb-checkbox><br />
+                                <small style="margin-left: 25px;">Developer option: sends the block of each template to the node as a proposal (BIP 23) and logs whether it would accept it.</small>
                             </div>
                         </div>
                         <div class="form-row-separator" *ngIf="!isGbt(1)"></div>

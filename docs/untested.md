@@ -60,7 +60,9 @@ and a comparison with the C firmware (the init log, `/api/system/info`):
 
 - **A real mainnet block.** Solo mining (GBT) took the same path with a
   maximally full block on regtest, and mainnet checked its blocks through
-  the proposal proxy (all valid), but no real block has been found yet.
+  the proposal proxy (all valid), and the developer option `gbtBlockCheck`
+  has the node check the block of each template, but no real block has
+  been found yet.
 - The mempool.space link of the found block banner, checked in a browser.
 - Solo mining on testnet4.
 

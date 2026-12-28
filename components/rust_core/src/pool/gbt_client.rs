@@ -301,6 +301,73 @@ pub fn submit_block(rpc: &mut impl Rpc, block: &Block) -> Result<Option<String>,
     Ok(r.as_cstr().map(|s| String::from_utf8_lossy(s).into_owned()))
 }
 
+/// `getblocktemplate` in proposal mode (BIP 23): the node checks the block
+/// like a found one, all but the proof of work. None if it would take it,
+/// else its reason; an "inconclusive-…" reason means it could not tell
+/// (the block is not on its tip any more).
+pub fn propose_block(rpc: &mut impl Rpc, block: &Block) -> Result<Option<String>, Fail> {
+    let mut body = vec![Part::Raw(
+        br#"{"jsonrpc":"1.0","id":1,"method":"getblocktemplate","params":[{"mode":"proposal","data":""#,
+    )];
+    body.extend(block.parts().map(Part::Hex));
+    body.push(Part::Raw(br#""}]}"#));
+    let r = call_with(rpc, &body)?;
+    Ok(r.as_cstr().map(|s| String::from_utf8_lossy(s).into_owned()))
+}
+
+/// What the node says to the block of a new job.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Proposal {
+    /// it would take the block
+    Valid,
+    /// it could not tell (a new block meanwhile)
+    Inconclusive(String),
+    /// it would refuse the block: a found block would be lost
+    Rejected(String),
+}
+
+/// Proposes the block of `work` (job `id`) and logs the answer with the
+/// block's size and the time the node took. An optional check: it never
+/// ends the connection (None if there was no answer).
+fn check_proposal(
+    rpc: &mut impl Rpc,
+    hooks: &mut impl Hooks,
+    work: &Work,
+    id: u32,
+    tag: &core::ffi::CStr,
+) -> Option<Proposal> {
+    let block = work.proposal();
+    let bytes: usize = block.parts().map(<[u8]>::len).sum();
+    let (height, txs) = (work.template.height, block.transactions.len());
+    let started = hooks.now_ms();
+    let answer = propose_block(rpc, &block);
+    let ms = hooks.now_ms().saturating_sub(started);
+    let what = format!("job {id}, height {height}, {txs} tx, {bytes} B, {ms} ms");
+    let p = match answer {
+        Ok(None) => Proposal::Valid,
+        Ok(Some(r)) if r.starts_with("inconclusive") => Proposal::Inconclusive(r),
+        Ok(Some(r)) => Proposal::Rejected(r),
+        // "Block decode failed" and the like: the node could not read it
+        Err(Fail::Answer(gbt_parse::Error::Rpc(msg))) => Proposal::Rejected(msg),
+        Err(e) => {
+            log!(Warn, tag, "GBT block check: {what}: no answer: {e}");
+            return None;
+        }
+    };
+    match &p {
+        Proposal::Valid => log!(Info, tag, "GBT block check: {what}: accepted"),
+        Proposal::Inconclusive(r) => {
+            log!(Info, tag, "GBT block check: {what}: inconclusive ({r})")
+        }
+        Proposal::Rejected(r) => log!(
+            Error,
+            tag,
+            "GBT block check: {what}: REJECTED, a found block would be lost: {r}"
+        ),
+    }
+    Some(p)
+}
+
 /// The pool difficulty for the job pipeline: the network difficulty (so
 /// only shares that may be blocks come to `submit()`), at most `u32::MAX`.
 pub fn pool_difficulty(bits: u32) -> u32 {
@@ -400,6 +467,8 @@ pub trait Hooks {
     fn block_limit(&mut self) -> Option<usize>;
     /// A new job for the pipeline; `clean`: on a new block.
     fn job(&mut self, work: &Work, job_id: u32, clean: bool, pool_difficulty: u32);
+    /// Whether the node checks the block of each template (proposal).
+    fn block_check(&mut self) -> bool;
 }
 
 /// The loop of a connection; returns why it ended (None: exit requested).
@@ -580,6 +649,11 @@ pub fn run(
                 hooks.now_ms().saturating_sub(started),
                 if clean { " (new block)" } else { "" }
             );
+            // once per template, the block as it would be submitted (a
+            // full mainnet block takes seconds to upload)
+            if hooks.block_check() {
+                check_proposal(rpc, hooks, &work, id, tag);
+            }
         }
         if long_poll {
             continue;
@@ -982,6 +1056,10 @@ mod tests {
         submit_fails: Vec<(Fail, bool)>,
         /// the templates have a transaction (fee 2302 sat)
         with_tx: bool,
+        /// the proposed blocks (hex)
+        proposals: Vec<String>,
+        /// the answer to a proposal: None valid, else the reason
+        proposal_answer: Option<&'static str>,
     }
 
     fn template_json(tip: u8, with_tx: bool) -> String {
@@ -1018,6 +1096,19 @@ mod tests {
             let body = String::from_utf8_lossy(&bytes);
             let answer = if body.contains("getbestblockhash") {
                 format!(r#"{{"result":"{:064x}","error":null,"id":1}}"#, self.tip)
+            } else if body.contains(r#""mode":"proposal""#) {
+                let hex = body
+                    .split(r#""data":""#)
+                    .nth(1)
+                    .unwrap()
+                    .split('"')
+                    .next()
+                    .unwrap();
+                self.proposals.push(hex.to_string());
+                match self.proposal_answer {
+                    None => r#"{"result":null,"error":null,"id":1}"#.to_string(),
+                    Some(r) => format!(r#"{{"result":"{r}","error":null,"id":1}}"#),
+                }
             } else if body.contains("getblocktemplate") {
                 self.templates_sent += 1;
                 template_json(self.tip, self.with_tx)
@@ -1079,6 +1170,7 @@ mod tests {
         /// node answers seen
         answers: u32,
         block_limit: Option<usize>,
+        block_check: bool,
     }
 
     impl Hooks for Fake<'_> {
@@ -1107,6 +1199,9 @@ mod tests {
                     self.node.lock().unwrap().tip += 1;
                 }
             }
+        }
+        fn block_check(&mut self) -> bool {
+            self.block_check
         }
         fn job(&mut self, work: &Work, job_id: u32, clean: bool, pool_difficulty: u32) {
             self.jobs
@@ -1144,6 +1239,8 @@ mod tests {
             waits: None,
             submit_fails: vec![],
             with_tx: false,
+            proposals: vec![],
+            proposal_answer: None,
         });
         let mut f = Fake {
             node: &node,
@@ -1155,6 +1252,7 @@ mod tests {
             hold_at: None,
             answers: 0,
             block_limit: None,
+            block_check: false,
         };
         let s = session();
         assert_eq!(run(&mut Shared(&node), &mut f, &s, c"t"), None);
@@ -1175,6 +1273,8 @@ mod tests {
             waits: Some((0, 4)),
             submit_fails: vec![],
             with_tx: false,
+            proposals: vec![],
+            proposal_answer: None,
         });
         let mut f = Fake {
             node: &node,
@@ -1186,6 +1286,7 @@ mod tests {
             hold_at: None,
             answers: 0,
             block_limit: None,
+            block_check: false,
         };
         let s = session();
         assert_eq!(run(&mut Shared(&node), &mut f, &s, c"t"), None);
@@ -1195,6 +1296,99 @@ mod tests {
         assert!(f.answers >= 4);
         assert_eq!(f.jobs, [(1, true, 8, 0), (2, true, 9, 0), (3, false, 9, 0)]);
         assert_eq!(node.lock().unwrap().templates_sent, 2);
+    }
+
+    fn proposing_node(answer: Option<&'static str>) -> Mutex<Node> {
+        Mutex::new(Node {
+            tip: 7,
+            submitted: vec![],
+            templates_sent: 0,
+            fail: None,
+            mining_info: true,
+            waits: Some((0, 4)),
+            submit_fails: vec![],
+            with_tx: true,
+            proposals: vec![],
+            proposal_answer: answer,
+        })
+    }
+
+    fn fake(node: &Mutex<Node>) -> Fake<'_> {
+        Fake {
+            node,
+            now: 0,
+            polls: 10,
+            new_block_at: None,
+            jobs: vec![],
+            contents: vec![],
+            hold_at: None,
+            answers: 0,
+            block_limit: None,
+            block_check: false,
+        }
+    }
+
+    #[test]
+    fn the_block_of_each_template_is_checked_when_asked() {
+        let node = proposing_node(None);
+        let mut f = fake(&node);
+        f.block_check = true;
+        assert_eq!(run(&mut Shared(&node), &mut f, &session(), c"t"), None);
+        // the template, the empty job on the new block, its template
+        assert_eq!(f.jobs.len(), 3);
+        let n = node.lock().unwrap();
+        // the two templates, not the empty job
+        assert_eq!(n.proposals.len(), 2);
+        // a proposal is not a template request
+        assert_eq!(n.templates_sent, 2);
+        // the blocks on the tip, with the template's transaction
+        for (p, prev) in n.proposals.iter().zip([7u8, 8]) {
+            let mut prev_hex = format!("{prev:064x}").into_bytes();
+            prev_hex.reverse();
+            let mut want = Vec::new();
+            for pair in prev_hex.chunks(2) {
+                want.extend([pair[1], pair[0]]);
+            }
+            assert_eq!(&p.as_bytes()[8..72], &want[..]);
+            assert_eq!(&p[160..162], "02");
+        }
+        drop(n);
+
+        // off: no proposals
+        let node = proposing_node(None);
+        let mut f = fake(&node);
+        assert_eq!(run(&mut Shared(&node), &mut f, &session(), c"t"), None);
+        assert_eq!(f.jobs.len(), 3);
+        assert!(node.lock().unwrap().proposals.is_empty());
+    }
+
+    #[test]
+    fn a_refused_block_is_reported_and_mining_goes_on() {
+        let node = proposing_node(Some("bad-txnmrklroot"));
+        let mut f = fake(&node);
+        f.block_check = true;
+        let s = session();
+        assert_eq!(run(&mut Shared(&node), &mut f, &s, c"t"), None);
+        assert_eq!(f.jobs.len(), 3);
+        assert_eq!(node.lock().unwrap().proposals.len(), 2);
+
+        let work = s.lock().unwrap().works[0].1.clone();
+        let check = |answer| {
+            let node = proposing_node(answer);
+            let mut f = fake(&node);
+            check_proposal(&mut Shared(&node), &mut f, &work, 1, c"t")
+        };
+        assert_eq!(check(None), Some(Proposal::Valid));
+        assert_eq!(
+            check(Some("bad-txnmrklroot")),
+            Some(Proposal::Rejected("bad-txnmrklroot".into()))
+        );
+        assert_eq!(
+            check(Some("inconclusive-not-best-prevblk")),
+            Some(Proposal::Inconclusive(
+                "inconclusive-not-best-prevblk".into()
+            ))
+        );
     }
 
     #[test]
@@ -1208,6 +1402,8 @@ mod tests {
             waits: None,
             submit_fails: vec![],
             with_tx: false,
+            proposals: vec![],
+            proposal_answer: None,
         });
         let polls = (STALE_MS / POLL_MS as u64) as u32 + 10;
         let mut f = Fake {
@@ -1220,6 +1416,7 @@ mod tests {
             hold_at: None,
             answers: 0,
             block_limit: None,
+            block_check: false,
         };
         let s = session();
         assert_eq!(run(&mut Shared(&node), &mut f, &s, c"t"), Some(Fail::Stale));
@@ -1238,6 +1435,7 @@ mod tests {
             hold_at: None,
             answers: 0,
             block_limit: None,
+            block_check: false,
         };
         assert_eq!(
             run(&mut Shared(&node), &mut again, &s, c"t"),
@@ -1258,6 +1456,7 @@ mod tests {
             hold_at: None,
             answers: 0,
             block_limit: None,
+            block_check: false,
         };
         assert_eq!(run(&mut Shared(&node), &mut back, &s, c"t"), None);
         assert_eq!(back.jobs.len(), 1);
@@ -1272,6 +1471,7 @@ mod tests {
             hold_at: None,
             answers: 0,
             block_limit: None,
+            block_check: false,
         };
         assert_eq!(run(&mut Shared(&node), &mut f, &session(), c"t"), None);
     }
@@ -1287,6 +1487,8 @@ mod tests {
             waits: None,
             submit_fails: vec![],
             with_tx: false,
+            proposals: vec![],
+            proposal_answer: None,
         });
         let mut f = Fake {
             node: &node,
@@ -1298,6 +1500,7 @@ mod tests {
             hold_at: None,
             answers: 0,
             block_limit: None,
+            block_check: false,
         };
         let s = session();
         assert_eq!(run(&mut Shared(&node), &mut f, &s, c"t"), None);
@@ -1351,6 +1554,8 @@ mod tests {
                 waits: None,
                 submit_fails: vec![],
                 with_tx: true,
+                proposals: vec![],
+                proposal_answer: None,
             });
             let mut f = Fake {
                 node: &node,
@@ -1362,6 +1567,7 @@ mod tests {
                 hold_at: None,
                 answers: 0,
                 block_limit: limit,
+                block_check: false,
             };
             assert_eq!(run(&mut Shared(&node), &mut f, &session(), c"t"), None);
             // the transaction has 4 bytes
@@ -1384,6 +1590,8 @@ mod tests {
             waits: None,
             submit_fails: vec![],
             with_tx: false,
+            proposals: vec![],
+            proposal_answer: None,
         });
         let mut f = Fake {
             node: &node,
@@ -1395,6 +1603,7 @@ mod tests {
             hold_at: Some(5),
             answers: 0,
             block_limit: None,
+            block_check: false,
         };
         let s = session();
         assert_eq!(run(&mut Shared(&node), &mut f, &s, c"t"), None);
@@ -1415,6 +1624,8 @@ mod tests {
             waits: None,
             submit_fails: vec![],
             with_tx: false,
+            proposals: vec![],
+            proposal_answer: None,
         });
         let s = session();
         let mut f = Fake {
@@ -1427,6 +1638,7 @@ mod tests {
             hold_at: None,
             answers: 0,
             block_limit: None,
+            block_check: false,
         };
         run(&mut Shared(&node), &mut f, &s, c"t");
         let work = s.lock().unwrap().works[0].1.clone();
@@ -1485,6 +1697,8 @@ mod tests {
             waits: None,
             submit_fails: vec![],
             with_tx: false,
+            proposals: vec![],
+            proposal_answer: None,
         });
         let s = session();
         let mut f = Fake {
@@ -1497,6 +1711,7 @@ mod tests {
             hold_at: None,
             answers: 0,
             block_limit: None,
+            block_check: false,
         };
         run(&mut Shared(&node), &mut f, &s, c"t");
         // find a nonce for job 1 as the chips would (regtest target)
@@ -1554,6 +1769,8 @@ mod tests {
             waits: None,
             submit_fails: vec![],
             with_tx: false,
+            proposals: vec![],
+            proposal_answer: None,
         });
         let mut f = Fake {
             node: &node,
@@ -1565,6 +1782,7 @@ mod tests {
             hold_at: None,
             answers: 0,
             block_limit: None,
+            block_check: false,
         };
         assert_eq!(
             run(&mut Shared(&node), &mut f, &session(), c"t"),

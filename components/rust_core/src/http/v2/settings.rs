@@ -36,6 +36,8 @@ pub struct SettingsPool {
     pub coinbase_verify_force: bool,
     /// GBT: kB of transactions per block
     pub gbt_block_size: u16,
+    /// GBT: the node checks the block of each template
+    pub gbt_block_check: bool,
 }
 
 /// `v2_settings_t`: the values of `GET /api/v2/settings`.
@@ -134,7 +136,8 @@ pub fn v2_settings(s: &V2Settings) -> Json {
                 .uint("coinbaseVerifyMode", p.coinbase_verify_mode as u64)
                 .float("coinbaseMaxFee", p.coinbase_max_fee as f32 / 10.0)
                 .bool("coinbaseVerifyForce", p.coinbase_verify_force)
-                .uint("gbtBlockSize", p.gbt_block_size as u64);
+                .uint("gbtBlockSize", p.gbt_block_size as u64)
+                .bool("gbtBlockCheck", p.gbt_block_check);
             o.into()
         })
         .collect();
@@ -238,6 +241,7 @@ pub fn settings_v2(doc: &Json) -> Vec<Write> {
                 i,
                 uint(p("gbtBlockSize"), cfg::GBT_BLOCK_FULL_KB as u64),
             );
+            out.bool(S::GbtBlockCheck, i, boolean(p("gbtBlockCheck")));
         }
     }
     out.0
@@ -302,6 +306,7 @@ pub(crate) fn v2_settings_doc() -> crate::util::ajson::Json {
         pool.coinbase_max_fee = cfg::coinbase_max_fee(p);
         pool.coinbase_verify_force = cfg::coinbase_verify_force(p);
         pool.gbt_block_size = cfg::gbt_block_kb(p);
+        pool.gbt_block_check = cfg::gbt_block_check(p);
         pool.port = cfg::stratum_port(p);
         pool.enonce_subscribe = cfg::stratum_enonce_subscribe(p);
         pool.tls = cfg::stratum_tls(p);

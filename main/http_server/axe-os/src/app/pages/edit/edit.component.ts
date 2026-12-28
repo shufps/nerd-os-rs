@@ -256,6 +256,7 @@ export class EditComponent implements OnInit {
           coinbaseMaxFee: [info.pools[0].coinbaseMaxFee ?? 3.0],
           coinbaseVerifyForce: [info.pools[0].coinbaseVerifyForce ?? false],
           gbtBlockSize: [info.pools[0].gbtBlockSize ?? 512],
+          gbtBlockCheck: [info.pools[0].gbtBlockCheck ?? false],
 
           fallbackStratumURL: [info.pools[1].url, [
             Validators.pattern(/^(?!.*stratum\+tcp:\/\/).*$/),
@@ -274,6 +275,7 @@ export class EditComponent implements OnInit {
           fallbackCoinbaseMaxFee: [info.pools[1].coinbaseMaxFee ?? 3],
           fallbackCoinbaseVerifyForce: [info.pools[1].coinbaseVerifyForce ?? false],
           fallbackGbtBlockSize: [info.pools[1].gbtBlockSize ?? 512],
+          fallbackGbtBlockCheck: [info.pools[1].gbtBlockCheck ?? false],
 
           hostname: [info.hostname, [Validators.required]],
           ssid: [info.ssid, [Validators.required]],
@@ -564,6 +566,7 @@ export class EditComponent implements OnInit {
       coinbaseMaxFee: f.coinbaseMaxFee,
       coinbaseVerifyForce: !!f.coinbaseVerifyForce,
       gbtBlockSize: f.gbtBlockSize,
+      gbtBlockCheck: !!f.gbtBlockCheck,
     };
     if (f.stratumPassword !== '*****') pool0.password = f.stratumPassword;
 
@@ -581,6 +584,7 @@ export class EditComponent implements OnInit {
       coinbaseMaxFee: f.fallbackCoinbaseMaxFee,
       coinbaseVerifyForce: !!f.fallbackCoinbaseVerifyForce,
       gbtBlockSize: f.fallbackGbtBlockSize,
+      gbtBlockCheck: !!f.fallbackGbtBlockCheck,
     };
     if (f.fallbackStratumPassword !== '*****') pool1.password = f.fallbackStratumPassword;
 

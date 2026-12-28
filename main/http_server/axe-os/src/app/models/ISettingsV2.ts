@@ -29,6 +29,7 @@ export interface ISettingsV2Pool {
     coinbaseMaxFee: number;
     coinbaseVerifyForce: boolean;
     gbtBlockSize?: number;
+    gbtBlockCheck?: boolean;
 }
 
 export interface ISettingsV2 {

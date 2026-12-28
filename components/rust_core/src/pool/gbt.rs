@@ -451,6 +451,18 @@ impl Work {
         }
     }
 
+    /// The block of this work as a share would make it, for
+    /// `getblocktemplate` in proposal mode (the node checks everything but
+    /// the proof of work): extranonce2 zero, the template's version and
+    /// time, nonce 0.
+    pub fn proposal(&self) -> Block<'_> {
+        let mut en = self.extranonce1.clone();
+        en.resize(self.coinbase.extranonce_len, 0);
+        let root = crate::mining::merkle_root(&self.coinbase.tx(&en), &self.branches);
+        let t = &self.template;
+        Block::new(t, &header(t, &root, t.curtime, 0), &self.coinbase, &en)
+    }
+
     /// The share as a block: its header hash (internal order) and, if the
     /// hash meets the network target, the block for `submitblock`.
     pub fn solve(
@@ -651,5 +663,36 @@ mod tests {
         assert_eq!(w.len(), tx.len() + 2 + 2 + 32);
         assert_eq!(&w[w.len() - 4..], &tx[tx.len() - 4..]);
         assert!(Coinbase::new(&t, &[0x51], &[0; 75], 32).is_err());
+    }
+
+    #[test]
+    fn the_proposal_is_the_block_of_a_share() {
+        let t = Template {
+            version: 0x2000_0000,
+            prev_hash: [7; 32],
+            bits: 0x1d00_ffff,
+            curtime: 1_700_000_000,
+            height: 8,
+            coinbase_value: 5_000_002_302,
+            witness_commitment: Some(vec![0x6a, 0x01, 0xaa]),
+            transactions: vec![Tx {
+                data: vec![1, 2, 3, 4],
+                txid: [0x11; 32],
+            }],
+            ..Default::default()
+        };
+        let w = Work::new(t, &[0x51], b"nerd", &[1, 2, 3, 4], 4).unwrap();
+        let p = w.proposal();
+        // the header of a share with extranonce2 zero, the template's
+        // version and time, nonce 0
+        let (hash, _) = w.solve(b"00000000", 1_700_000_000, 0, 0x2000_0000).unwrap();
+        assert_eq!(sha256d(p.head[..80].try_into().unwrap()), hash);
+        assert_eq!(&p.head[76..80], &[0; 4]);
+        // two transactions: the coinbase with witness, then the template's
+        assert_eq!(p.head[80], 2);
+        let en = [1, 2, 3, 4, 0, 0, 0, 0];
+        assert_eq!(&p.head[81..], &w.coinbase.tx_with_witness(&en)[..]);
+        assert_eq!(p.transactions.len(), 1);
+        assert_eq!(p.to_vec().len(), p.head.len() + 4);
     }
 }

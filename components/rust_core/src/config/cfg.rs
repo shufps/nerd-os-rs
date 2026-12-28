@@ -164,6 +164,11 @@ pub fn gbt_block_limit(i: usize) -> Option<usize> {
     let kb = gbt_block_kb(i);
     (kb < GBT_BLOCK_FULL_KB).then_some(kb as usize * 1000)
 }
+/// GBT: whether the node checks the block of each template of pool `i`
+/// (a proposal, BIP 23; only logged).
+pub fn gbt_block_check(i: usize) -> bool {
+    flag(pool(i, b"gbt_check", b"fb_gbt_check"), 0)
+}
 pub fn show_block_found() -> bool {
     flag(b"block_found_en", k::SHOW_BLOCK_FOUND_ENABLE_VALUE)
 }

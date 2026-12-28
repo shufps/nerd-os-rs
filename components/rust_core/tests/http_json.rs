@@ -577,6 +577,7 @@ fn v2_settings() {
             coinbase_max_fee: r.next() as u16,
             coinbase_verify_force: r.bool(),
             gbt_block_size: 4000,
+            gbt_block_check: true,
         };
         let pools = [pool(&mut r), pool(&mut r)];
         let mut s = V2Settings {

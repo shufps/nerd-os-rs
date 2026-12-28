@@ -362,6 +362,45 @@ with its own decoder, independent of the code that builds the coinbase. A
 mistake in one of them shows up as a mismatch, and a test makes sure both
 give the same result for every address type of every Bitcoin network.
 
+### Asking the node about every block
+
+The coinbase verification checks the payout, but not the rest of the
+block. With the developer option **Check each block with the node** (pool
+setting `gbtBlockCheck`, off by default; in the web UI it shows at the
+highest support level, a double click on the danger zone button), the
+miner also asks the node whether it would accept the block of each
+template. It sends the block as a share would make it, after the cut to
+the block size (extranonce2 zero, the template's time, nonce 0), with
+`getblocktemplate` in `"proposal"` mode (BIP 23). The node runs every
+consensus check on it except the hash against the difficulty, the same
+check as in [How we validated it](#how-we-validated-it), now on the
+miner's real work. The empty job right after a new block is not checked.
+
+Each check logs one line with the job, the height, the transactions, the
+size of the block and the time the node took:
+
+```
+GBT block check: job 7, height 981719, 133 tx, 63412 B, 270 ms: accepted
+```
+
+- **Accepted:** the node would take a found block.
+- **Rejected:** an error with the node's reason (for example
+  `bad-txnmrklroot`). Mining goes on: the node may be wrong too, for
+  example an old one that does not know a new soft fork, and a found block
+  is still sent.
+- **Inconclusive:** a new block came in while the node checked, so it
+  cannot tell (`inconclusive-not-best-prevblk`).
+- **No answer** (a timeout, a broken connection): a warning. The check
+  never ends the connection.
+
+It costs one upload of the block per template, at the speeds measured in
+[The block size](#the-block-size): 270 ms for a 64 kB block (measured on a
+Q1373 over Wi-Fi), 1.1 to 1.6 s for the default 512 kB, 4 to 5.5 s for a
+full block. The ASICs keep hashing meanwhile; only a new block that
+arrives during the upload is noticed that much later. The node needs no
+extra setting: the check uses `getblocktemplate`, which the whitelist
+above already allows.
+
 ### Staying healthy
 
 - **The watchdog** restarts a miner whose pool stops answering. A node

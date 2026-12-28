@@ -288,7 +288,8 @@ Full device configuration. Used by the Settings page.
       "coinbaseVerifyMode": 1,
       "coinbaseMaxFee": 3.0,
       "coinbaseVerifyForce": false,
-      "gbtBlockSize": 512
+      "gbtBlockSize": 512,
+      "gbtBlockCheck": false
     },
     { }
   ],
@@ -326,6 +327,7 @@ Fields that are easy to miss:
 - `absMinCoreVoltage` / `absMaxCoreVoltage`: the board's hard limits for `coreVoltage`, in mV. The Settings page uses them to validate the voltage field.
 - `pools[].sv2RequireAuth`: refuse to connect to the pool unless the server certificate is verified against `sv2AuthorityPubkey` (Stratum V2). With no key set, the miner does not connect.
 - `pools[].gbtBlockSize`: solo mining (GBT) with this pool: the largest block in kB of transactions, the most valuable first; 0: empty blocks, 4000: the whole template (default 512). From the next block on.
+- `pools[].gbtBlockCheck`: solo mining (GBT) with this pool: send the block of each template to the node as a proposal (BIP 23) and log whether it would accept it (off by default; a developer option, shown in the web UI at the highest support level).
 - `pidUseMax`: the PID loop follows the highest of the ASIC and voltage regulator temperatures. Only present on boards that support it.
 - `headerInfo`: show the miner's hostname, IP and active pools in the header of the web UI (off by default).
 - `ntpDhcp`: use the NTP server the router announces via DHCP (option 42) instead of pool.ntp.org/1.pool.ntp.org; then no public time server is asked (the public pool only if the router announces none). Off by default. Read at boot (takes effect after a restart).

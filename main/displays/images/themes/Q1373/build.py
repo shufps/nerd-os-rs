@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draws the "Event Horizon" theme of the Q1373: a ray traced black hole
 (blackhole.py) below vector panels (rendered by Chrome), dithered to RGB565.
-Writes `Raw Images/`; `Converter Tool/convert_single.py` makes the C files
+Writes `Raw Images/` and the web UI's logos; `Converter Tool/convert_single.py` makes the C files
 (`convert_single.py Q1373 "Raw Images/X.png" X`, in this directory). The
 values are placed by `components/rust_core/src/display/horizon.rs`.
 Needs numpy, scipy, Pillow and Chrome (CHROME: its command)."""
@@ -9,6 +9,7 @@ import os, subprocess, sys, tempfile
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter
+import blackhole
 from blackhole import render
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -228,7 +229,38 @@ def icon(name):
     rgb = np.where(a > 0, o[..., :3] / np.maximum(a, 1e-6), 0)
     Image.fromarray((np.concatenate([rgb, a], -1).clip(0, 1) * 255).round().astype(np.uint8), 'RGBA').save(os.path.join(HERE, 'Raw Images', name + '.png'))
 
+# the logo in the web UI's header (`<device>_dark.png`, `<device>_light.png`)
+ASSETS = os.path.join(HERE, '../../../../http_server/axe-os/src/assets')
+LOGOS = {'web_dark': 'Q1373_dark.png', 'web_light': 'Q1373_light.png'}
+
+def web_logo(name):
+    """The start screen's logo with alpha, shown 40 px high. On a light
+    background light cannot be added, so that one gets darker colors."""
+    global W, H, DEFS
+    W, H, light = 336, 104, name == 'web_light'
+    if light:
+        blackhole.RAMP = np.array([[0, .36, .10, .62], [.3, .72, .06, .50], [.55, .93, .20, .22], [.8, .96, .42, .04], [1, .98, .56, .06]])
+        DEFS = DEFS.replace('#fff0c4', '#ff8a00').replace(f'stop-color="{ORANGE}"/><stop offset="1" stop-color="{PINK}"', 'stop-color="#f4512c"/><stop offset="1" stop-color="#b0128a"')
+    b = render(W, H, 74, 52, 24, ss=4, incl=76, roll=24, rout=8, gain=1.0 if light else .95)
+    c = b[..., :3] * (1 if light else .9)
+    if not light:
+        c = c + gaussian_filter(c, (2, 2, 0)) * .3 + gaussian_filter(c, (7, 7, 0)) * .25
+    a = np.maximum(b[..., 3], c.max(-1))
+    if light:  # the faint outer disk as a tint, not as a dark shade
+        y, x = np.mgrid[0:H, 0:W]
+        shadow = np.clip(24.5 - np.hypot(x + .5 - 74, y + .5 - 52), 0, 1)
+        a = np.maximum(np.clip(c.max(-1) * 1.15, 0, 1), shadow)
+    edge = np.clip(np.minimum(np.arange(W), np.arange(W)[::-1]) / 8, 0, 1) * np.clip(np.minimum(np.arange(H), np.arange(H)[::-1]) / 6, 0, 1)[:, None]
+    c, a = (np.minimum(c, a[..., None]) * edge[..., None]), (np.clip(a, 0, 1) * edge)[..., None]
+    o = chrome(digits(136, 21, 62, sw=10))
+    c, a = c * (1 - o[..., 3:]) + o[..., :3], a * (1 - o[..., 3:]) + o[..., 3:]
+    rgb = np.where(a > 1e-3, c / np.maximum(a, 1e-3), 0)
+    Image.fromarray((np.concatenate([rgb, a], -1).clip(0, 1) * 255).round().astype(np.uint8), 'RGBA').save(os.path.join(ASSETS, LOGOS[name]), optimize=True)
+
 def run(name):
+    if name in LOGOS:
+        web_logo(name)
+        return name
     if name in ICONS:
         icon(name)
         return name
@@ -242,6 +274,6 @@ def run(name):
 if __name__ == '__main__':
     from multiprocessing import Pool
     os.makedirs(os.path.join(HERE, 'Raw Images'), exist_ok=True)
-    names = sys.argv[1:] or ['initscreen2', 'miningscreen2', 'portalscreen', 'btcscreen', 'settingsscreen', 'splashscreen2', 'globalStats', *ICONS]
+    names = sys.argv[1:] or ['initscreen2', 'miningscreen2', 'portalscreen', 'btcscreen', 'settingsscreen', 'splashscreen2', 'globalStats', *ICONS, *LOGOS]
     with Pool(4) as p:
         for n in p.imap(run, names): print(n)

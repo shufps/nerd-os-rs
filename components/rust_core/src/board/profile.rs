@@ -551,6 +551,8 @@ pub fn profile(board: BoardId, d: &Detect) -> Profile {
                 max_difficulty: 4096,
                 min_difficulty: 1024,
                 min_difficulty_dual_pool: 512,
+                // the web UI theme that goes with its display theme
+                default_theme: s(c"gaia"),
                 ..q1370()
             };
             if d.tps53667 {

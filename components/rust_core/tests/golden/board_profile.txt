@@ -1,7 +1,7 @@
 # Golden outputs (the former C/C++ code), see tests/golden/mod.rs
 === profiles_match_the_former_constructors
 count 48
-sha256 8136d9dee11708832d2c60acc5578071e307afd7a2af9024f7c7f448977ea64f
+sha256 ffe4f153be9cdfaa4dbbe741f60bbd4be3d2f67fb0aca29eafa0ed5b49657a93
 --- sample 0
 | NerdAxe tps53667=false six_phase=false
 | device_model NerdAxe

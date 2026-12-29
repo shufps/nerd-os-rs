@@ -107,13 +107,18 @@ def make(only=None):
     # mining: the hash rate sits in the shadow
     def mining():
         l = hole(space(3), 72, 90, 42, incl=77, roll=-12, dim=.70)
-        c = [162, 240]; y = [24, 53, 82, 111]
-        s = top()
-        for i, (cap, col, u) in enumerate((('INPUT', CYAN, ''), ('CORE', CYAN, ''), ('CURRENT', CYAN, ''), ('POWER', ORANGE, ''),
-                                           ('TEMP', PINK, '°C'), ('FAN', VIOLET, 'RPM'), ('EFFICIENCY', ORANGE, ''), ('BEST DIFF', GOLD, ''))):
-            s += tile(c[i % 2], y[i // 2], 75, 27, cap, col if col != VIOLET else '#b79cff', u)
-        s += txt(84, 97, 'GH/s', 9.5, GOLD, 'middle', 1)
-        s += panel(162, 143, 153, 22) + txt(170, 157, 'UP', 7.5, '#b79cff')
+        s = top() + txt(84, 97, 'GH/s', 9.5, GOLD, 'middle', 1)
+        # symbols instead of captions: the fan and the temperature large,
+        # the electrical values as a list
+        s += panel(160, 23, 57, 61, 8) + fan(188.5, 42.5, 16) + txt(188.5, 79.5, 'RPM', 7, '#8f80b8', 'middle')
+        s += panel(160, 87, 57, 53, 8) + thermometer(173.5, 93, 40) + txt(200, 130, '°C', 9.5, PINK, 'middle', 0)
+        s += panel(221, 23, 95, 90, 8)
+        for i, g in enumerate((plug, chip, ampere, bolt)):
+            s += g(234, 35.5 + 21.5 * i)
+            if i: s += f'<rect x="227" y="{24.5+21.5*i:.1f}" width="83" height="1" fill="#b79cff" opacity=".16"/>'
+        s += panel(221, 116, 95, 24, 6) + gauge(234, 129.5) + txt(310, 131.5, 'J/TH', 8, '#8f80b8', 'end', 0)
+        s += panel(160, 143, 156, 22, 6) + clock(172, 154)
+        s += panel(6, 143, 134, 22, 6) + trophy(19, 154) + txt(133, 157, 'BEST DIFF', 7, '#8f80b8', 'end')
         return l, s
     def settings():
         l = hole(space(11), 246, 66, 38, incl=78, roll=14, dim=.68, seed=9)
@@ -168,6 +173,45 @@ def make(only=None):
         return l, s + f'<circle cx="268" cy="84" r="2.6" fill="{GOLD}"/>'
     for n, f in dict(initscreen2=init, splashscreen2=splash, portalscreen=portal, miningscreen2=mining, settingsscreen=settings, btcscreen=btc, globalStats=glob).items():
         if not only or n in only: S[n] = f()
+
+# --- symbols of the mining screen, by their center --------------------------------
+def at(x, y, body, color, sw=1.5):
+    return (f'<g transform="translate({x} {y})" fill="none" stroke="{color}" stroke-width="{sw}" '
+            f'stroke-linecap="round" stroke-linejoin="round">{body}</g>')
+
+def fan(x, y, r):
+    blade = f'M0,0 C{-r*.12:.2f},{-r*.42:.2f} {-r*.30:.2f},{-r*.62:.2f} {-r*.02:.2f},{-r*.80:.2f} C{r*.42:.2f},{-r*.86:.2f} {r*.58:.2f},{-r*.44:.2f} 0,0 Z'
+    b = ''.join(f'<path d="{blade}" fill="{CYAN}" stroke="none" transform="rotate({72*i+10})"/>' for i in range(5))
+    return at(x, y, f'<circle r="{r}" fill="#0a1a2e" fill-opacity=".7"/>{b}<circle r="{r*.21:.2f}" fill="#0b0719" stroke-width="1.4"/>', CYAN, 1.6)
+
+def thermometer(x, y, h):
+    """From its top; the mercury is part of the image, not the value."""
+    r, w, cy = 7, 3.6, h - 7
+    d = f'M{-w},{cy-r*.86:.1f} V{w} A{w},{w} 0 0 1 {w},{w} V{cy-r*.86:.1f} A{r},{r} 0 1 1 {-w},{cy-r*.86:.1f} Z'
+    return at(x, y, f'<path d="{d}" fill="#0b0719" fill-opacity=".7"/><path d="M0,{h*.30:.1f} V{cy}" stroke="url(#merc)" stroke-width="3.4"/><circle cy="{cy}" r="4.4" fill="{PINK}" stroke="none"/>'
+              f'<linearGradient id="merc" gradientUnits="userSpaceOnUse" x1="0" y1="{h*.3:.1f}" x2="0" y2="{cy}"><stop offset="0" stop-color="{ORANGE}"/><stop offset="1" stop-color="{PINK}"/></linearGradient>', '#ffe9c4', 1.4)
+
+def plug(x, y):
+    return at(x, y, f'<path d="M-2.6,-7 V-3.4 M2.6,-7 V-3.4"/><path d="M-5,-3.2 H5 V-.6 A5,4.6 0 0 1 -5,-.6 Z" fill="{CYAN}"/><path d="M0,4 V7.2"/>', CYAN, 1.7)
+
+def chip(x, y):
+    pins = ''.join(f'M{q},-7 V-4.6 M{q},7 V4.6 M-7,{q} H-4.6 M7,{q} H4.6 ' for q in (-2.4, 2.4))
+    return at(x, y, f'<path d="{pins}" stroke-width="1.4"/><rect x="-4.6" y="-4.6" width="9.2" height="9.2" rx="1"/><rect x="-1.7" y="-1.7" width="3.4" height="3.4" fill="{CYAN}" stroke="none"/>', CYAN, 1.5)
+
+def ampere(x, y):
+    return at(x, y, '<circle r="6.6"/><path d="M-2.7,3.2 L0,-3.6 L2.7,3.2 M-1.7,1.1 H1.7" stroke-width="1.4"/>', GOLD, 1.5)
+
+def bolt(x, y):
+    return at(x, y, f'<path d="M1.8,-7.4 L-4.6,1 H-.6 L-1.8,7.4 L4.6,-1.4 H.6 Z" fill="{ORANGE}"/>', ORANGE, .8)
+
+def gauge(x, y):
+    return at(x, y, f'<path d="M-6.2,3.4 A6.9,6.9 0 1 1 6.2,3.4"/><path d="M0,.4 L3.4,-3.4" stroke-width="1.7"/><circle cy=".4" r="1.5" fill="#58e08a" stroke="none"/>', '#58e08a', 1.7)
+
+def clock(x, y):
+    return at(x, y, '<circle r="6.4"/><path d="M0,-3.6 V.3 L2.7,1.9" stroke-width="1.4"/>', '#b79cff', 1.5)
+
+def trophy(x, y):
+    return at(x, y, f'<path d="M-3.8,-6.6 H3.8 V-2.6 A3.8,4 0 0 1 -3.8,-2.6 Z" fill="{GOLD}"/><path d="M-4,-5 H-6.6 A3,3.4 0 0 0 -3.6,-1.4 M4,-5 H6.6 A3,3.4 0 0 1 3.6,-1.4" stroke-width="1.2"/><path d="M0,1.4 V4.6 M-3.4,6.2 H3.4" stroke-width="1.9"/>', GOLD, 1.2)
 
 BTC = f'''<g fill="none" stroke="url(#hot)" stroke-width="7.2"><path d="M-10,-21 V21 M-19,-21 H4 Q15,-21 15,-11 Q15,-1 4,-1 H-10 M4,-1 Q18,-1 18,10 Q18,21 5,21 H-19"/><path stroke-width="5.6" d="M-5,-31 V-20 M6,-31 V-20 M-5,20 V31 M6,20 V31"/></g>'''
 

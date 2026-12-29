@@ -45,19 +45,19 @@ pub(super) fn portal(l: &Lvgl, ssid: &Obj) {
 pub(super) fn mining(l: &Lvgl, m: &Mining, asic: &Obj) {
     let dn28 = asset!(ui_font_DigitalNumbers28);
     put(l, &m.hashrate, At::Center(84), 70, WARM, dn28);
+    put(l, &m.rpm, At::Center(188), 68, VALUE, f14());
+    put(l, &m.temp, At::Center(200), 109, VALUE, f24());
     for (o, x, y) in [
-        (&m.vinput, 169, 42),
-        (&m.vcore, 247, 42),
-        (&m.current, 169, 71),
-        (&m.power, 247, 71),
-        (&m.temp, 169, 100),
-        (&m.rpm, 247, 100),
-        (&m.efficiency, 169, 129),
-        (&m.best_diff, 247, 129),
+        (&m.vinput, 247, 35),
+        (&m.vcore, 247, 57),
+        (&m.current, 247, 78),
+        (&m.power, 247, 100),
+        (&m.efficiency, 247, 128),
+        (&m.best_diff, 32, 154),
     ] {
         put(l, o, At::Left(x), y, VALUE, f14());
     }
-    put(l, &m.time, At::Right(308), 155, WARM, f13());
+    put(l, &m.time, At::Right(309), 154, WARM, f13());
     put(l, &m.ip, At::Center(178), 10, WARM, montserrat10());
     put(l, asic, At::Right(312), 10, WARM, f13());
     m.net.pos(l, 239 - 160, 10 - 85);

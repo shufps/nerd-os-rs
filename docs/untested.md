@@ -41,6 +41,12 @@ and a comparison with the C firmware (the init log, `/api/system/info`):
   that announces no NTP server, the miner uses the public pool; and a DHCP
   renewal that changes the server while running.
 
+## Display
+
+- **The LAN and CAN icons of the Q1373 theme**: only the Wi-Fi icon was
+  seen on the device. Needs a Q1373 with a LAN cable, and one as a CAN
+  node: the icon next to the IP address on the mining screen.
+
 ## Power and hardware faults
 
 - **TPS546 faults on the NerdAxe Gamma/Gaia**: tested on a Gaia (an

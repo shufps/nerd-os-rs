@@ -15,7 +15,7 @@ to C: `app_main` and `ws_log_enqueue` (for `ws_log.c`).
 | `pool/` | the pool manager, statistics, coinbase verification, Stratum v1/v2 and their transport |
 | `net/` | Wi-Fi, Ethernet and the network manager, DNS, mDNS, ping |
 | `http/` | the HTTP server, auth, the REST API (`v1/`, `v2/`), web UI files, OTA uploads, websocket log |
-| `display/` | the display driver, buttons, the screens (`ui.rs`) on LVGL (`lvgl.rs`) |
+| `display/` | the display driver, buttons, the screens (`ui.rs`; the Q1373's layout: `horizon.rs`) on LVGL (`lvgl.rs`) |
 | `config/` | NVS config, typed getters (`cfg.rs`), applying settings, profiles, Kconfig values |
 | `services/` | webhook alerts and the metrics message, InfluxDB, the mempool API |
 | `security/` | OTP, crypto, secp256k1, the CA bundle |

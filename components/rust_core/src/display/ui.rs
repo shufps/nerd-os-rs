@@ -28,6 +28,10 @@ macro_rules! asset {
     }};
 }
 
+// (after the macro, which it uses)
+#[path = "horizon.rs"]
+mod horizon;
+
 #[allow(non_upper_case_globals)]
 extern "C" {
     static ui_font_DigitalNumbers16: Font;
@@ -118,6 +122,16 @@ extern "C" {
     static ui_img_Generic_settingsscreen_png: Image;
     static ui_img_Generic_splashscreen2_png: Image;
     static ui_img_Generic_globalStats_png: Image;
+    static ui_img_Q1373_wifi_png: Image;
+    static ui_img_Q1373_eth_png: Image;
+    static ui_img_Q1373_can_png: Image;
+    static ui_img_Q1373_initscreen2_png: Image;
+    static ui_img_Q1373_miningscreen2_png: Image;
+    static ui_img_Q1373_portalscreen_png: Image;
+    static ui_img_Q1373_btcscreen_png: Image;
+    static ui_img_Q1373_settingsscreen_png: Image;
+    static ui_img_Q1373_splashscreen2_png: Image;
+    static ui_img_Q1373_globalStats_png: Image;
     static ui_img_NerdHaxeGamma_initscreen2_png: Image;
     static ui_img_NerdHaxeGamma_miningscreen2_png: Image;
     static ui_img_NerdHaxeGamma_portalscreen_png: Image;
@@ -139,8 +153,10 @@ struct Theme {
     settings: &'static Image,
     splash: &'static Image,
     global: &'static Image,
-    /// the Q1370/Q1373 theme: tinted, with device name and donation QR
+    /// the Q1370 theme: tinted, with device name and donation QR
     generic: bool,
+    /// the Q1373 theme: its own layout and colors (`display/horizon.rs`)
+    horizon: bool,
 }
 
 // SAFETY: only references to immutable static image descriptors (the
@@ -160,6 +176,7 @@ fn theme() -> Theme {
         splash: asset!(ui_img_NerdOctaxeGamma_splashscreen2_png),
         global: asset!(ui_img_NerdOctaxeGamma_globalStats_png),
         generic: false,
+        horizon: false,
     };
     #[cfg(board = "NERDQAXEPLUS")]
     let t = Theme {
@@ -171,6 +188,7 @@ fn theme() -> Theme {
         splash: asset!(ui_img_NerdQaxePlus_splashscreen2_png),
         global: asset!(ui_img_NerdQaxePlus_globalStats_png),
         generic: false,
+        horizon: false,
     };
     #[cfg(board = "NERDEKO")]
     let t = Theme {
@@ -182,6 +200,7 @@ fn theme() -> Theme {
         splash: asset!(ui_img_NerdEko_splashscreen2_png),
         global: asset!(ui_img_NerdEko_globalStats_png),
         generic: false,
+        horizon: false,
     };
     #[cfg(board = "NERDQAXEPLUS2")]
     let t = Theme {
@@ -193,6 +212,7 @@ fn theme() -> Theme {
         splash: asset!(ui_img_NerdQaxePlus2_splashscreen2_png),
         global: asset!(ui_img_NerdQaxePlus2_globalStats_png),
         generic: false,
+        horizon: false,
     };
     #[cfg(board = "NERDAXE")]
     let t = Theme {
@@ -204,6 +224,7 @@ fn theme() -> Theme {
         splash: asset!(ui_img_NerdAxe_splashscreen2_png),
         global: asset!(ui_img_NerdAxe_globalStats_png),
         generic: false,
+        horizon: false,
     };
     #[cfg(board = "NERDAXEGAMMA")]
     let t = Theme {
@@ -215,6 +236,7 @@ fn theme() -> Theme {
         splash: asset!(ui_img_NerdAxeGamma_splashscreen2_png),
         global: asset!(ui_img_NerdAxeGamma_globalStats_png),
         generic: false,
+        horizon: false,
     };
     #[cfg(board = "NERDAXEGAIA")]
     let t = Theme {
@@ -226,6 +248,7 @@ fn theme() -> Theme {
         splash: asset!(ui_img_NerdAxeGaia_splashscreen2_png),
         global: asset!(ui_img_NerdAxeGaia_globalStats_png),
         generic: false,
+        horizon: false,
     };
     #[cfg(board = "NERDQX")]
     let t = Theme {
@@ -237,6 +260,7 @@ fn theme() -> Theme {
         splash: asset!(ui_img_NerdQX_splashscreen2_png),
         global: asset!(ui_img_NerdQX_globalStats_png),
         generic: false,
+        horizon: false,
     };
     #[cfg(board = "NERDOCTAXEPLUS")]
     let t = Theme {
@@ -248,6 +272,7 @@ fn theme() -> Theme {
         splash: asset!(ui_img_NerdOctaxePlus_splashscreen2_png),
         global: asset!(ui_img_NerdOctaxePlus_globalStats_png),
         generic: false,
+        horizon: false,
     };
     #[cfg(board = "NERDHAXEGAMMA")]
     let t = Theme {
@@ -259,8 +284,21 @@ fn theme() -> Theme {
         splash: asset!(ui_img_NerdHaxeGamma_splashscreen2_png),
         global: asset!(ui_img_NerdHaxeGamma_globalStats_png),
         generic: false,
+        horizon: false,
     };
-    // Q1370/Q1373 (and host builds)
+    #[cfg(board = "Q1373")]
+    let t = Theme {
+        init: asset!(ui_img_Q1373_initscreen2_png),
+        mining: asset!(ui_img_Q1373_miningscreen2_png),
+        portal: asset!(ui_img_Q1373_portalscreen_png),
+        btc: asset!(ui_img_Q1373_btcscreen_png),
+        settings: asset!(ui_img_Q1373_settingsscreen_png),
+        splash: asset!(ui_img_Q1373_splashscreen2_png),
+        global: asset!(ui_img_Q1373_globalStats_png),
+        generic: false,
+        horizon: true,
+    };
+    // Q1370 (and host builds)
     #[cfg(not(any(
         board = "NERDOCTAXEGAMMA",
         board = "NERDQAXEPLUS",
@@ -271,7 +309,8 @@ fn theme() -> Theme {
         board = "NERDAXEGAIA",
         board = "NERDQX",
         board = "NERDOCTAXEPLUS",
-        board = "NERDHAXEGAMMA"
+        board = "NERDHAXEGAMMA",
+        board = "Q1373"
     )))]
     let t = Theme {
         init: asset!(ui_img_Generic_initscreen2_png),
@@ -282,6 +321,7 @@ fn theme() -> Theme {
         splash: asset!(ui_img_Generic_splashscreen2_png),
         global: asset!(ui_img_Generic_globalStats_png),
         generic: true,
+        horizon: false,
     };
     t
 }
@@ -452,7 +492,7 @@ impl Ui {
         let splash2 = Obj::screen(l);
         background(l, &splash2, theme.splash);
         // a fixed text (no handle kept: it goes with the splash screen)
-        label(
+        let connecting = label(
             l,
             &splash2,
             &L {
@@ -468,6 +508,9 @@ impl Ui {
         uncache(l, theme.init);
         if theme.generic {
             generic_splash2(l, &splash2);
+        }
+        if theme.horizon {
+            horizon::splash2(l, &splash2, &connecting);
         }
 
         // the access point portal
@@ -486,6 +529,9 @@ impl Ui {
                 font: f13(),
             },
         );
+        if theme.horizon {
+            horizon::portal(l, &ssid);
+        }
         portal.on_screen_loaded(l, on_screen_loaded);
         uncache(l, theme.init);
 
@@ -527,6 +573,11 @@ fn generic_splash2(l: &Lvgl, splash2: &Obj) {
         .font(l, f45());
     d.align(l, lv::LEFT_MID, 8, -15);
 
+    donation_qr(l, splash2, -24, 30);
+}
+
+/// The donation QR code, its position from the middle of the right edge.
+fn donation_qr(l: &Lvgl, splash2: &Obj, x: i16, y: i16) {
     let Some(qr) = encode_qr(DONATE_ADDR, 6) else {
         return;
     };
@@ -537,7 +588,7 @@ fn generic_splash2(l: &Lvgl, splash2: &Obj) {
     let Some(mut canvas) = Canvas::new(l, splash2, w) else {
         return;
     };
-    canvas.obj().align(l, lv::RIGHT_MID, -24, 30);
+    canvas.obj().align(l, lv::RIGHT_MID, x, y);
     draw_qr(l, &mut canvas, &qr, QUIET, scale);
     // the canvas lives with its screen (its buffer is never freed)
 }
@@ -695,7 +746,7 @@ fn mining_screen(l: &Lvgl, t: &Theme) -> (Obj, Mining) {
     s.on_screen_loaded(l, on_screen_loaded);
 
     let net = s.image(l);
-    net.set_src(l, asset!(ui_img_wifi_png))
+    net.set_src(l, net_icon(t, NetIcon::Wifi))
         .size(l, 14, 14)
         .pos(l, 41 + 7, -83 + 7)
         .set_align(l, lv::CENTER)
@@ -708,23 +759,24 @@ fn mining_screen(l: &Lvgl, t: &Theme) -> (Obj, Mining) {
             .font(l, f24());
         d.align(l, lv::LEFT_MID, 8, -25);
     }
-    (
-        s,
-        Mining {
-            vinput,
-            vcore,
-            current,
-            power,
-            efficiency,
-            temp,
-            time,
-            ip,
-            best_diff,
-            hashrate,
-            rpm,
-            net,
-        },
-    )
+    let m = Mining {
+        vinput,
+        vcore,
+        current,
+        power,
+        efficiency,
+        temp,
+        time,
+        ip,
+        best_diff,
+        hashrate,
+        rpm,
+        net,
+    };
+    if t.horizon {
+        horizon::mining(l, &m, &asic);
+    }
+    (s, m)
 }
 
 fn settings_screen(l: &Lvgl, t: &Theme) -> (Obj, Settings) {
@@ -823,21 +875,22 @@ fn settings_screen(l: &Lvgl, t: &Theme) -> (Obj, Settings) {
         font: f13(),
     });
     s.on_screen_loaded(l, on_screen_loaded);
-    (
-        s,
-        Settings {
-            ip,
-            best_diff,
-            pool_nr,
-            vcore,
-            freq,
-            fan,
-            pool,
-            hashrate,
-            shares,
-            port,
-        },
-    )
+    let v = Settings {
+        ip,
+        best_diff,
+        pool_nr,
+        vcore,
+        freq,
+        fan,
+        pool,
+        hashrate,
+        shares,
+        port,
+    };
+    if t.horizon {
+        horizon::settings(l, &v);
+    }
+    (s, v)
 }
 
 fn btc_screen(l: &Lvgl, t: &Theme) -> (Obj, Btc) {
@@ -873,14 +926,15 @@ fn btc_screen(l: &Lvgl, t: &Theme) -> (Obj, Btc) {
         font: f24(),
     });
     s.on_screen_loaded(l, on_screen_loaded);
-    (
-        s,
-        Btc {
-            price,
-            hashrate,
-            temp,
-        },
-    )
+    let v = Btc {
+        price,
+        hashrate,
+        temp,
+    };
+    if t.horizon {
+        horizon::btc(l, &v);
+    }
+    (s, v)
 }
 
 fn global_screen(l: &Lvgl, t: &Theme) -> (Obj, Global) {
@@ -960,19 +1014,20 @@ fn global_screen(l: &Lvgl, t: &Theme) -> (Obj, Global) {
         font: f13(),
     });
     s.on_screen_loaded(l, on_screen_loaded);
-    (
-        s,
-        Global {
-            halving_percent,
-            block,
-            blocks_to_halving,
-            difficulty,
-            hashrate,
-            low_fee,
-            mid_fee,
-            high_fee,
-        },
-    )
+    let v = Global {
+        halving_percent,
+        block,
+        blocks_to_halving,
+        difficulty,
+        hashrate,
+        low_fee,
+        mid_fee,
+        high_fee,
+    };
+    if t.horizon {
+        horizon::global(l, &v);
+    }
+    (s, v)
 }
 
 // ---------------------------------------------------------------------------
@@ -1343,12 +1398,7 @@ impl Ui {
     }
 
     pub(crate) fn set_net_icon(&mut self, l: &Lvgl, icon: NetIcon) {
-        let img = match icon {
-            NetIcon::Eth => asset!(ui_img_eth_png),
-            NetIcon::Can => asset!(ui_img_can_png),
-            NetIcon::Wifi => asset!(ui_img_wifi_png),
-        };
-        self.mining.net.set_src(l, img);
+        self.mining.net.set_src(l, net_icon(&self.theme, icon));
     }
 
     pub(crate) fn show_found_block(&mut self, l: &Lvgl) {
@@ -1362,6 +1412,17 @@ impl Ui {
             return false;
         };
         self.qr(l, qr)
+    }
+}
+
+fn net_icon(t: &Theme, icon: NetIcon) -> &'static Image {
+    if t.horizon {
+        return horizon::net_icon(icon);
+    }
+    match icon {
+        NetIcon::Eth => asset!(ui_img_eth_png),
+        NetIcon::Can => asset!(ui_img_can_png),
+        NetIcon::Wifi => asset!(ui_img_wifi_png),
     }
 }
 

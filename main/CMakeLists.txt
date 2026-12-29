@@ -14,6 +14,9 @@ SRCS
     "./displays/images/ui_img_safe_png.c"
     "./displays/images/ui_img_eth_png.c"
     "./displays/images/ui_img_can_png.c"
+    "./displays/images/themes/Q1373/ui_img_wifi_png.c"
+    "./displays/images/themes/Q1373/ui_img_eth_png.c"
+    "./displays/images/themes/Q1373/ui_img_can_png.c"
     "./displays/images/ui_img_wifi_png.c"
     "./displays/images/themes/themes.c"
 

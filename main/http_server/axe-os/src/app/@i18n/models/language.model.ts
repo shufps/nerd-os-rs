@@ -1,1 +1,1 @@
-export type Language = 'fr' | 'en' | 'de' | 'es' | 'it' | 'ro' | 'pl' | 'da' | 'zh-CN';
+export type Language = 'fr' | 'en' | 'de' | 'es' | 'it' | 'ro' | 'pl' | 'bg' | 'da' | 'zh-CN';

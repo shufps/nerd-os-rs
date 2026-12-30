@@ -28,7 +28,9 @@ src/assets/i18n/
 ├── it.json    # Italian
 ├── ro.json    # Romanian
 ├── pl.json    # Polish
-└── da.json    # Danish
+├── bg.json    # Bulgarian
+├── da.json    # Danish
+└── zh-CN.json # Chinese (Simplified)
 ```
 
 ## Translation Key Structure

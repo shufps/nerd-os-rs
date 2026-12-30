@@ -40,6 +40,10 @@ and a comparison with the C firmware (the init log, `/api/system/info`):
 - **The router's NTP server** (#169): with the checkbox on and a router
   that announces no NTP server, the miner uses the public pool; and a DHCP
   renewal that changes the server while running.
+- **SV2 on an SRI 0.10 pool** (#235): the device names go out as printable
+  ASCII (`NerdOCTAXE-Gamma`, `NerdHaxe-Gamma`). Needs a NerdOCTAXE-γ or
+  NerdHaxe-γ on a pool that runs sv2-apps v0.10 or newer: the
+  SetupConnection is accepted and the miner gets jobs.
 
 ## Display
 

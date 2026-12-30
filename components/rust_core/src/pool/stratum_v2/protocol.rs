@@ -77,6 +77,22 @@ impl Payload {
     }
 }
 
+/// The spec allows only printable ASCII in STR0_255 (sv2-spec#252), and
+/// SRI pools refuse the whole SetupConnection otherwise. Our device names
+/// may carry a "γ" (NerdOCTAXE-γ), so the names we send say "Gamma"; any
+/// other byte outside printable ASCII becomes '?'. Display, web UI and SV1
+/// keep the real name.
+fn printable_ascii(s: &[u8]) -> Vec<u8> {
+    String::from_utf8_lossy(s)
+        .chars()
+        .flat_map(|c| match c {
+            'γ' => "Gamma".bytes().collect::<Vec<_>>(),
+            ' '..='~' => vec![c as u8],
+            _ => vec![b'?'],
+        })
+        .collect()
+}
+
 pub fn setup_connection(
     host: &[u8],
     port: u16,
@@ -89,10 +105,10 @@ pub fn setup_connection(
     let mut p = Payload(vec![0x00]); // protocol: Mining Protocol
     p.u16(2).u16(2).u32(flags); // min/max version
     p.str0_255(host)?.u16(port);
-    p.str0_255(vendor)?
-        .str0_255(hw_version)?
-        .str0_255(firmware)?
-        .str0_255(device_id)?;
+    p.str0_255(&printable_ascii(vendor))?
+        .str0_255(&printable_ascii(hw_version))?
+        .str0_255(&printable_ascii(firmware))?
+        .str0_255(&printable_ascii(device_id))?;
     Some(frame(0, msg::SETUP_CONNECTION, &p.0))
 }
 
@@ -426,6 +442,25 @@ mod tests {
         assert_eq!(&f[15..20], b"\x04pool");
         let long = [b'x'; 300];
         assert_eq!(setup_connection(&long, 1, &long, &long, b"", b"", 0), None);
+    }
+
+    #[test]
+    fn the_device_names_go_out_as_printable_ascii() {
+        let f = setup_connection(
+            b"p",
+            1,
+            "NerdOCTAXE-γ".as_bytes(),
+            b"BM1370",
+            b"f\x01\xff",
+            b"",
+            0,
+        )
+        .unwrap();
+        let strings = &f[6 + 9 + 2 + 2..];
+        assert_eq!(&strings[..17], b"\x10NerdOCTAXE-Gamma");
+        assert_eq!(&strings[17..24], b"\x06BM1370");
+        assert_eq!(&strings[24..28], b"\x03f??");
+        assert_eq!(printable_ascii(b"Q1373 rev 1~"), b"Q1373 rev 1~");
     }
 
     #[test]

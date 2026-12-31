@@ -1,10 +1,11 @@
-# Internationalization (i18n) - ESP-Miner NerdQAxePlus Web Interface
+# Internationalization (i18n) of the web interface
 
 This document explains how to use and extend the translation system for the web interface.
 
 ## Overview
 
-The web interface uses **Angular i18n** with **ngx-translate** to manage multi-language translations.
+The web interface uses **ngx-translate**: each language is a JSON file in
+`src/assets/i18n/`, loaded at runtime when the language is selected.
 
 ### Supported Languages
 
@@ -126,6 +127,25 @@ The language selector is available on the Settings page and uses **NgRx Store** 
   - Persistence in localStorage
   - Synchronization with NgRx Store
 
+## Contributing a Translation
+
+Corrections and new languages are welcome. Please:
+
+- **Open a pull request** with the JSON file, not an attachment in an issue.
+- **Translate the values only.** Keys, `{{placeholders}}` and HTML tags stay
+  exactly as in `en.json`. Product names and terms that are usually not
+  translated (Stratum, InfluxDB, Discord Webhook, …) may stay English.
+- **Run the checks** before you open the pull request:
+  ```bash
+  npm run i18n:check   # every language has the keys of en.json
+  npm run build        # the web UI still builds
+  ```
+  CI runs `i18n:check` too.
+- **Say how it was made:** if an AI translated it, mention it, and whether a
+  native speaker reviewed it.
+- **A new label** in `en.json` needs the same key in every other language. If
+  you cannot translate it, use the English text, so the check passes.
+
 ## Adding a New Language
 
 The following is an example of adding the Portuguese (pt) language.
@@ -155,14 +175,9 @@ In `language-selector.component.html`:
 </nb-option>
 ```
 
-### 5. Add to the Release Build
-In `.github/workflows/build.yml` (repository root), step "Insert Version":
-```bash
-for l in de en es fr it pl ro bg da zh-CN pt; do
-```
-The release build renames the listed files to include the commit hash. The
-labels of a language missing here do not load in a release; local builds are not
-affected.
+The release build renames every file in `src/assets/i18n/` to include the
+commit hash (`.github/workflows/build.yml`, step "Insert Version"), so a new
+language needs no change there.
 
 ## Adding a New Translation
 
@@ -170,6 +185,8 @@ affected.
 Use a clear convention: `SECTION.ELEMENT` (e.g., `HOME.HASH_RATE`)
 
 ### 2. Add to All JSON Files
+The English text in `en.json`, the translations (or the English text) in all
+other files:
 ```json
 {
   "HOME": {
@@ -203,20 +220,15 @@ Use a clear convention: `SECTION.ELEMENT` (e.g., `HOME.HASH_RATE`)
 
 ### Check for Missing Translations
 ```bash
-# Compare keys between files
 npm run i18n:check
 ```
+Lists the keys that are missing in a language or that `en.json` does not
+have, and fails if there are any.
 
 ### Test Language Switching
 1. Start the application: `npm start`
 2. Use the language selector on the Settings page
 3. Verify that all texts change
-
-## Performance
-
-- Translation files are loaded on demand
-- The system caches translations
-- Language is saved in localStorage
 
 ## Troubleshooting
 
@@ -229,15 +241,7 @@ npm run i18n:check
 - Check that all JSON files are valid
 - Ensure imports are correct
 
-## Support and Contribution
-
-To add or correct translations:
-1. Edit the corresponding JSON files
-2. Test the changes
-3. Ensure all languages are consistent
-
 ## Resources
 
-- [Angular i18n Guide](https://angular.io/guide/i18n)
 - [ngx-translate Documentation](https://github.com/ngx-translate/core)
 - [Language Codes ISO 639-1](https://en.wikipedia.org/wiki/List_of_ISO_639-1_codes)

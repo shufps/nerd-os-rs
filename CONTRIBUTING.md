@@ -45,6 +45,12 @@ fastest.
   hardware goes into [docs/untested.md](docs/untested.md).
 - CI runs of pull requests from forks start after a maintainer approves them.
 
+## Translations
+
+The web UI translations are JSON files; how to correct one, add a label or
+add a language is described in
+[INTERNATIONALIZATION.md](main/http_server/axe-os/INTERNATIONALIZATION.md).
+
 ## Using AI
 
 AI-assisted contributions are welcome, with a few rules:

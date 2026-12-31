@@ -308,6 +308,7 @@ The numbers of the Insights page: per-chip counters, the regulator, the pools, t
 - `history`: per 5 s sample of the hashrate history, the best nonce since the sample before (`bestDiff`, 0 if there was none) and its chip (`bestChip`, -1). `timestamps` are relative to `timestampBase`.
 - `chips[]`: `hashRate` and `errorHashRate` in GH/s from the chip counters (as `performance.chips` of the dashboard); `temp` 0 on boards without chip temperatures; `domains` = GH/s of each internal hash domain (4 on BM1366/BM1368/BM1370, 8 on BM1373, none on other chips).
 - `pools[]` as `stratum.pools` of the dashboard: in failover mode the session values are on the active entry.
+- `power`: `vrTemp` and `asicTemp` are 0 on boards without that sensor (the page hides them then).
 
 ---
 

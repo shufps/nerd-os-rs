@@ -95,8 +95,8 @@
           <tr><td>{{ 'INSIGHTS.INPUT_VOLTAGE' | translate }}</td><td>{{ info.power.voltage | number:'1.2-2' }} V</td></tr>
           <tr><td>{{ 'INSIGHTS.CORE_VOLTAGE' | translate }}</td><td>{{ info.power.coreVoltage | number:'1.3-3' }} V</td></tr>
           <tr><td>{{ 'INSIGHTS.CURRENT' | translate }}</td><td>{{ info.power.currentA | number:'1.2-2' }} A</td></tr>
-          <tr><td>{{ 'INSIGHTS.VR_TEMP' | translate }}</td><td>{{ info.power.vrTemp | number:'1.1-1' }} °C</td></tr>
-          <tr><td>{{ 'INSIGHTS.ASIC_TEMP' | translate }}</td><td>{{ info.power.asicTemp | number:'1.1-1' }} °C</td></tr>
+          <tr *ngIf="info.power.vrTemp > 0"><td>{{ 'INSIGHTS.VR_TEMP' | translate }}</td><td>{{ info.power.vrTemp | number:'1.1-1' }} °C</td></tr>
+          <tr *ngIf="info.power.asicTemp > 0"><td>{{ 'INSIGHTS.ASIC_TEMP' | translate }}</td><td>{{ info.power.asicTemp | number:'1.1-1' }} °C</td></tr>
         </table>
       </nb-card-body>
     </nb-card>

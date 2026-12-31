@@ -45,6 +45,19 @@ and a comparison with the C firmware (the init log, `/api/system/info`):
   NerdHaxe-γ on a pool that runs sv2-apps v0.10 or newer: the
   SetupConnection is accepted and the miner gets jobs.
 
+## Insights
+
+- **Hash domain counters on BM1366, BM1368 and BM1370** (registers
+  0x88–0x8B, read with 100 ms between the bursts): tested on the Q1373
+  (BM1373, 8 domains). Needs a NerdQAxe+, NerdAxe and NerdQAxe++: the
+  domains of a chip add up to about its hashrate, and the hashrate is the
+  same as without them.
+- **Dual pool mode with a GBT and a Stratum pool**: the virtual
+  difficulty comes from the whole hashrate, so the GBT pool counts about
+  one share per 20 s at a 50/50 balance. Needs both pools set up: the GBT
+  pool's accepted shares grow at that rate, the Stratum pool's counters
+  are its own.
+
 ## Display
 
 - **The LAN and CAN icons of the Q1373 theme**: only the Wi-Fi icon was

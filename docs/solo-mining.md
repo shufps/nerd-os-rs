@@ -101,6 +101,14 @@ ago the miner saw it arrive. Right after a boot, the age shows "–" until the
 miner has seen the next block arrive: a template does not say when the last
 block came.
 
+There is no pool to set a share difficulty, so the miner sets one itself,
+the **virtual difficulty**: from the measured hashrate, so that a nonce
+reaches it about every 10 seconds, like a pool's vardiff. The dashboard
+shows it as the pool difficulty, and the nonces at it count as accepted
+shares, so the counters work as with a Stratum pool. Nothing is sent to the
+node with them; only a nonce that meets the network target becomes a block.
+The Insights page shows the shares per chip.
+
 ## How it works
 
 ### From a block template to work for the ASICs
@@ -430,7 +438,7 @@ above already allows.
 | Networks | Bitcoin only: mainnet, testnet, signet, regtest. Other SHA-256 coins differ in more than the address format (subsidy, version bits, no SegWit) and are not supported. |
 | Node version | Bitcoin Core 29+ for the empty block and the instant block notice; older versions poll every 2 s and have no empty block. |
 | Transport | Plain HTTP. Use a restricted RPC user (see above) and keep the node in your LAN. |
-| Statistics | There are no accepted or rejected shares: nobody accepts them. The dashboard shows the node's last block instead. |
+| Statistics | Nobody accepts shares: the accepted shares are the nonces at the miner's own virtual difficulty (about one per 10 s), and there are no rejected ones. The dashboard also shows the node's last block. |
 | Payout | The whole block reward goes to one address. There is no pool and no pool fee, and no reward at all unless the miner finds a block. |
 
 ## How we validated it

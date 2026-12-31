@@ -912,9 +912,15 @@ impl gbt_client::Hooks for GbtLoop<'_> {
                 gbt_client::EXTRANONCE2_LEN as i32,
             );
         }
+        // shown as the pool difficulty: the virtual one once there is one
+        // (the nonces at it count as accepted shares)
+        let shown = match crate::mining::insights::with(|r| r.virtual_diff()) {
+            0 => difficulty,
+            v => v.min(u32::MAX as u64) as u32,
+        };
         c.m.stats.with(|s| {
             s.set_network_difficulty(pool as i32, work.template.bits);
-            s.set_pool_difficulty(pool as i32, difficulty);
+            s.set_pool_difficulty(pool as i32, shown);
         });
         crate::mining::jobs::sv2_extended(
             pool as c_int,
@@ -1649,13 +1655,29 @@ impl Manager {
     pub fn check_found_block(&self, pool: c_int, diff: f64, nbits: u32) {
         // solo mining: a block is found when the node accepted it (in the
         // GBT submit), not when a share meets the target
-        if self
-            .task((pool & 1) as usize)
-            .is_some_and(|t| lock(&t.config).is_gbt())
-        {
+        if self.is_gbt(pool) {
             return;
         }
         self.record_found_block(pool, diff, nbits);
+    }
+
+    /// Solo mining: a nonce reached the virtual difficulty (see
+    /// `mining::insights`): an accepted share, with the virtual difficulty
+    /// as the pool difficulty, as a Stratum pool would count it. Nothing is
+    /// sent; other pools count their shares themselves.
+    pub fn virtual_share(&self, pool: c_int, virtual_diff: u64) {
+        if !self.is_gbt(pool) {
+            return;
+        }
+        self.stats.with(|s| {
+            s.set_pool_difficulty(pool, virtual_diff.min(u32::MAX as u64) as u32);
+            s.shares_accepted(pool, 1, now_us());
+        });
+    }
+
+    fn is_gbt(&self, pool: c_int) -> bool {
+        self.task((pool & 1) as usize)
+            .is_some_and(|t| lock(&t.config).is_gbt())
     }
 
     /// A found block: the counters, the last block, the alert.

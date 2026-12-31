@@ -2,17 +2,19 @@
 
 ## Basic usage
 
-```bash
-# start node docker container
-docker run --rm -it -v $(pwd):/app -p 4200:4200 node:18 /bin/bash
+From the repository root, with the builder image (it has Node):
 
-cd /app
-npm install
-npm run build-normal
-npm run start-locally
+```bash
+cp main/http_server/axe-os/proxy.conf.json.example main/http_server/axe-os/proxy.conf.json
+# set the miner's address in proxy.conf.json, then:
+docker run --rm -it -p 127.0.0.1:4200:4200 -v "$PWD":/home/builder/project \
+  -w /home/builder/project/main/http_server/axe-os shufps/esp-idf-builder-rs:5.3.6 \
+  bash -c 'npm install && npx ng serve --host 0.0.0.0 --proxy-config proxy.conf.json --poll 2000'
 ```
 
-It will build and expose the compiled app on `http://localhost:4200`
+It serves the web UI on `http://localhost:4200` and reloads it on every
+change; `/api` goes to the miner. `--poll` makes the file watcher see
+changes through the Docker volume. `proxy.conf.json` is not committed.
 
 ## Proxy config
 

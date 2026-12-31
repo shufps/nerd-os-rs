@@ -5,6 +5,7 @@ pub mod alert;
 pub mod can;
 pub mod dashboard;
 pub mod influx;
+pub mod insights;
 pub mod otp;
 pub mod settings;
 pub mod system;
@@ -17,6 +18,7 @@ use crate::idf::httpd::HandlerFn;
 pub fn handler(h: Handler) -> Option<HandlerFn> {
     Some(match h {
         Handler::V2Dashboard => dashboard::get,
+        Handler::V2Insights => insights::get,
         Handler::LastBlockSeen => dashboard::last_block_seen,
         Handler::V2SettingsGet => settings::get,
         Handler::V2SettingsPatch => settings::patch,

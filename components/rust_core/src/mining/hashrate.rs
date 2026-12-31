@@ -2,7 +2,8 @@
 //! `hashrate_monitor_task.cpp`): every 5 s the nonce counter (0x90) and the
 //! hardware error counter (0x4c) of each chip are read; the counter deltas
 //! over time give a rate per chip, the total goes through a 5-tap median
-//! and a smoothing step.
+//! and a smoothing step. The counters of the chips' hash domains (4, the
+//! BM1373 8) are read too, for the Insights page.
 //!
 //! Behaviour notes:
 //! - the chip table is created under the lock (the result task may already
@@ -22,6 +23,23 @@ const TAG: &CStr = c"hashrate_monitor";
 const PERIOD: Duration = Duration::from_millis(5000);
 pub const REG_NONCE_TOTAL_CNT: u8 = 0x90;
 pub const REG_HW_ERROR_CNT: u8 = 0x4c;
+/// The hash domain counters: domains 0-3, and 4-7 of the BM1373 (as
+/// Bitaxe's `REGISTER_DOMAIN_n_COUNT`).
+pub const REG_DOMAIN_CNT: [u8; 8] = [0x88, 0x89, 0x8a, 0x8b, 0xac, 0xad, 0xae, 0xaf];
+
+/// The hash domains of a chip model (Bitaxe's `hash_domains`).
+pub fn domain_count(asic_model: &[u8]) -> usize {
+    match asic_model {
+        b"BM1373" => 8,
+        b"BM1366" | b"BM1368" | b"BM1370" => 4,
+        _ => 0,
+    }
+}
+
+/// The domain of a counter register.
+pub fn domain_of(reg: u8) -> Option<usize> {
+    REG_DOMAIN_CNT.iter().position(|&r| r == reg)
+}
 
 /// A cumulative chip counter and its rate.
 #[derive(Clone, Copy, Default)]
@@ -51,6 +69,7 @@ impl Counter {
 struct Chip {
     hashes: Counter,
     errors: Counter,
+    domains: [Counter; 8],
 }
 
 /// 5-tap median (`Median<5>`), starting at 0.
@@ -73,6 +92,8 @@ impl Median {
 #[derive(Default)]
 pub struct Monitor {
     chips: Vec<Chip>,
+    /// hash domains per chip (0: not read)
+    domains: usize,
     median: Median,
     hashrate: f32,
     smoothed: f32,
@@ -84,6 +105,7 @@ impl Monitor {
     const fn new() -> Self {
         Self {
             chips: Vec::new(),
+            domains: 0,
             median: Median {
                 buf: [0.0; 5],
                 idx: 0,
@@ -116,6 +138,16 @@ impl Monitor {
         }
     }
 
+    /// A hash domain counter of chip `asic`.
+    pub fn on_domain(&mut self, asic: c_int, domain: usize, counter: u32, now_us: i64) {
+        if domain >= self.domains {
+            return;
+        }
+        if let Some(c) = self.chip(asic) {
+            c.domains[domain].update(counter, now_us);
+        }
+    }
+
     /// After both counters were read: total (median filtered) and smoothed
     /// hashrate; the log line.
     pub fn cycle(&mut self) -> String {
@@ -145,8 +177,16 @@ fn with<T>(f: impl FnOnce(&mut Monitor) -> T) -> T {
 }
 
 /// Sets up the chip table (`HashrateMonitor::start()`).
-pub fn init(asic_count: usize) {
-    with(|m| m.chips = vec![Chip::default(); asic_count]);
+pub fn init(asic_count: usize, domains: usize) {
+    with(|m| {
+        m.chips = vec![Chip::default(); asic_count];
+        m.domains = domains.min(8);
+    });
+}
+
+/// The hash domains read per chip.
+pub fn domains() -> usize {
+    with(|m| m.domains)
 }
 
 /// Mining paused: no hashrate, and the next replies only set the baselines
@@ -156,6 +196,7 @@ pub fn reset() {
         let n = m.chips.len();
         *m = Monitor {
             chips: vec![Chip::default(); n],
+            domains: m.domains,
             external: m.external,
             ..Monitor::new()
         };
@@ -184,6 +225,10 @@ pub fn on_counter(asic: c_int, counter: u32) {
 
 pub fn on_errors(asic: c_int, counter: u32) {
     with(|m| m.on_errors(asic, counter, now_us()));
+}
+
+pub fn on_domain(asic: c_int, domain: usize, counter: u32) {
+    with(|m| m.on_domain(asic, domain, counter, now_us()));
 }
 
 /// What the measurement loop needs from the firmware.
@@ -220,6 +265,12 @@ pub fn run(env: &mut impl Env) -> ! {
         env.sleep(Duration::from_millis(500));
         env.read_counter(REG_HW_ERROR_CNT);
         env.sleep(Duration::from_millis(500));
+        // the domain counters: a burst of replies of a few bytes per chip
+        // (about 1 ms at 1 Mbaud), so a shorter settle time is enough
+        for &reg in &REG_DOMAIN_CNT[..domains()] {
+            env.read_counter(reg);
+            env.sleep(Duration::from_millis(100));
+        }
 
         let line = with(Monitor::cycle);
         log!(Info, TAG, "{line}");
@@ -238,8 +289,21 @@ pub fn run(env: &mut impl Env) -> ! {
 pub(crate) mod api {
     use super::*;
 
-    pub fn hashrate_monitor_init(asic_count: c_int) {
-        init(usize::try_from(asic_count).unwrap_or(0));
+    pub fn hashrate_monitor_init(asic_count: c_int, asic_model: &CStr) {
+        init(
+            usize::try_from(asic_count).unwrap_or(0),
+            domain_count(asic_model.to_bytes()),
+        );
+    }
+
+    /// The rates (GH/s) of chip `asic`'s hash domains.
+    pub fn hashrate_monitor_chip_domains(asic: c_int) -> Vec<f32> {
+        with(|m| {
+            let n = m.domains;
+            m.chip(asic).map_or(Vec::new(), |c| {
+                c.domains[..n].iter().map(|d| d.rate).collect()
+            })
+        })
     }
 
     pub fn hashrate_monitor_chip(asic: c_int) -> f32 {
@@ -296,6 +360,25 @@ mod tests {
         // invalid chip: ignored
         m.on_counter(2, 1, 1);
         m.on_counter(-1, 1, 1);
+    }
+
+    #[test]
+    fn domain_counters() {
+        let mut m = monitor(2);
+        m.domains = 4;
+        m.on_domain(1, 3, 0, 0);
+        m.on_domain(1, 3, 1000, 5_000_000);
+        assert!((m.chips[1].domains[3].rate - 858.9935).abs() < 0.01);
+        // a domain the chip model does not have: ignored
+        m.on_domain(1, 4, 0, 0);
+        m.on_domain(1, 4, 1000, 5_000_000);
+        assert_eq!(m.chips[1].domains[4].rate, 0.0);
+        assert_eq!(domain_count(b"BM1373"), 8);
+        assert_eq!(domain_count(b"BM1370"), 4);
+        assert_eq!(domain_count(b"BM1397"), 0);
+        assert_eq!(domain_of(0x8b), Some(3));
+        assert_eq!(domain_of(0xac), Some(4));
+        assert_eq!(domain_of(0x90), None);
     }
 
     #[test]

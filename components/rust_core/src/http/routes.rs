@@ -69,6 +69,7 @@ pub enum Handler {
     MiningPause,
     MiningResume,
     LastBlockSeen,
+    V2Insights,
     /// GET /api/debug/screen (development)
     #[cfg(feature = "screenshot")]
     Screenshot,
@@ -156,7 +157,7 @@ const PREFLIGHT: u16 = CLOSE | NET | CORS;
 pub const MAX_HANDLERS: u16 = 60;
 
 /// The routes in registration order.
-pub static ROUTES: [Route; 56] = [
+pub static ROUTES: [Route; 58] = [
     r(c"/recovery", Get, H::Recovery, CLOSE | NET | CTX),
     r(c"/api/system/info", Get, H::SystemInfo, API),
     r(c"/api/system/asic", Get, H::SystemAsic, API),
@@ -170,6 +171,8 @@ pub static ROUTES: [Route; 56] = [
     r(c"/api/v2/can/nodes/*", Options, H::Options, PREFLIGHT),
     r(c"/api/v2/dashboard", Get, H::V2Dashboard, API),
     r(c"/api/v2/dashboard", Options, H::Options, PREFLIGHT),
+    r(c"/api/v2/insights", Get, H::V2Insights, API),
+    r(c"/api/v2/insights", Options, H::Options, PREFLIGHT),
     r(c"/api/v2/settings", Get, H::V2SettingsGet, API),
     r(c"/api/v2/settings", Patch, H::V2SettingsPatch, API | OTP),
     r(c"/api/v2/settings", Options, H::Options, PREFLIGHT),

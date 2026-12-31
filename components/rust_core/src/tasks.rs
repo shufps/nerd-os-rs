@@ -125,8 +125,18 @@ impl ResultEnv for Results {
         let best = crate::pool::manager::get().map_or(0, |m| m.best_session());
         crate::util::suffix::suffix_string(best, 3)
     }
-    fn push_share(&mut self, asic_nr: c_int) {
-        crate::mining::history::api::history_push_share(asic_nr);
+    fn push_share(&mut self, asic_nr: c_int, diff: f64) {
+        crate::mining::history::api::history_push_share(asic_nr, diff);
+    }
+    fn record_nonce(&mut self, n: &crate::mining::insights::Nonce) {
+        let rate = crate::system::current_hashrate() as f64;
+        let floor = board_info().max_difficulty as u64;
+        let now = (crate::util::cutil::now_us() / 1000) as u64;
+        let virtual_diff =
+            crate::mining::insights::with(|r| r.add(n, now, rate, floor).then(|| r.virtual_diff()));
+        if let (Some(v), Some(m)) = (virtual_diff, crate::pool::manager::get()) {
+            m.virtual_share(n.pool, v);
+        }
     }
     fn submit_share(
         &mut self,
@@ -387,7 +397,10 @@ pub(crate) mod api {
             );
             return false;
         };
-        crate::mining::hashrate::api::hashrate_monitor_init(board_info().asic_count);
+        crate::mining::hashrate::api::hashrate_monitor_init(
+            board_info().asic_count,
+            board_info().asic_model,
+        );
         crate::idf::task::spawn_psram(
             hashrate_task,
             c"hr_monitor",

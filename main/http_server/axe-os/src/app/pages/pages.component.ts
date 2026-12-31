@@ -75,6 +75,11 @@ import { IIdentifyV2 } from '../models/IIdentifyV2';
                 home: true,
             },
             {
+                title: this.translateService.instant('NAVIGATION.INSIGHTS'),
+                icon: 'activity-outline',
+                link: '/pages/insights',
+            },
+            {
                 title: this.translateService.instant('NAVIGATION.SWARM'),
                 icon: 'share-outline',
                 link: '/pages/swarm',

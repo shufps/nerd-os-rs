@@ -1,3 +1,4 @@
+import { InsightsModule } from './insights/insights.module';
 import { NgModule } from '@angular/core';
 import { NbAlertModule, NbCardModule, NbIconModule, NbMenuModule } from '@nebular/theme';
 
@@ -37,6 +38,7 @@ import { CanSwarmModule } from './can-swarm/can-swarm.module';
     HomeModule,
     SecurityModule,
     CanSwarmModule,
+    InsightsModule,
     ],
   declarations: [
     PagesComponent,

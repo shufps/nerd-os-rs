@@ -11,6 +11,7 @@ import { SwarmComponent } from './swarm/swarm.component';
 import { AlertComponent } from './alert/alert.component';
 import { SecurityComponent } from './security/security.component';
 import { CanSwarmComponent } from './can-swarm/can-swarm.component';
+import { InsightsComponent } from './insights/insights.component';
 
 const routes: Routes = [{
   path: '',
@@ -24,6 +25,10 @@ const routes: Routes = [{
     {
       path: 'home',
       component: HomeShellComponent
+    },
+    {
+      path: 'insights',
+      component: InsightsComponent
     },
     {
       path: 'settings',

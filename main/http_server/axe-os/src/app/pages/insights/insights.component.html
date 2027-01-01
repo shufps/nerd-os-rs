@@ -1,0 +1,118 @@
+<div class="insights">
+  <nb-card *ngIf="error && !info" status="danger">
+    <nb-card-body>{{ 'INSIGHTS.ERROR' | translate }}</nb-card-body>
+  </nb-card>
+
+  <!-- the share record -->
+  <nb-card class="scatter-card" [class.gaia]="gaia">
+    <!-- Gaia: the header of the Gaia dashboard's chart -->
+    <nb-card-header *ngIf="gaia; else plainHeader" class="nerd-chart-header2">
+      <span class="nerd-chart-header2__title">
+        {{ 'INSIGHTS.SCATTER_TITLE' | translate }}
+        <span class="hint" [nbTooltip]="'INSIGHTS.SCATTER_HINT' | translate" nbTooltipPlacement="bottom">ⓘ</span>
+      </span>
+      <div class="nerd-chart-ranges">
+        <button *ngFor="let h of ranges" type="button" class="nerd-chart-range"
+                [class.is-active]="h === rangeHours" (click)="setRange(h)">{{ h }}H</button>
+      </div>
+    </nb-card-header>
+    <!-- the other themes: the header of the default dashboard's chart -->
+    <ng-template #plainHeader>
+      <nb-card-header class="plain-header">
+        <span class="text-hint">
+          {{ 'INSIGHTS.SCATTER_TITLE' | translate }}
+          <span class="hint" [nbTooltip]="'INSIGHTS.SCATTER_HINT' | translate" nbTooltipPlacement="bottom">ⓘ</span>
+        </span>
+        <span class="plain-ranges">
+          <button *ngFor="let h of ranges" nbButton ghost size="tiny" type="button"
+                  [class.active]="h === rangeHours" (click)="setRange(h)">{{ h }}H</button>
+        </span>
+      </nb-card-header>
+    </ng-template>
+    <nb-card-body>
+      <div class="scatter">
+        <canvas #scatter></canvas>
+      </div>
+      <div class="facts" *ngIf="info">
+        <div *ngIf="activePool as p">
+          <span>{{ 'INSIGHTS.POOL_DIFF' | translate }}</span>
+          <b>{{ p.poolDifficulty | humanReadable }}</b>
+        </div>
+        <div><span>{{ 'INSIGHTS.BEST' | translate }}</span><b>{{ bestPoint | humanReadable }}</b></div>
+        <div *ngIf="activePool as p"><span>{{ 'INSIGHTS.NETWORK_DIFF' | translate }}</span><b>{{ p.networkDifficulty | humanReadable }}</b></div>
+        <div><span>{{ 'INSIGHTS.SAMPLES' | translate }}</span><b>{{ pointCount }}</b></div>
+      </div>
+    </nb-card-body>
+  </nb-card>
+
+  <!-- per chip -->
+  <nb-card *ngIf="info?.chips?.length">
+    <nb-card-header>{{ 'INSIGHTS.CHIPS_TITLE' | translate }}</nb-card-header>
+    <nb-card-body class="table-body">
+      <table class="chips">
+        <thead>
+          <tr>
+            <th>{{ 'INSIGHTS.CHIP' | translate }}</th>
+            <th>{{ 'INSIGHTS.HASHRATE' | translate }}</th>
+            <th [nbTooltip]="'INSIGHTS.DEVIATION_HINT' | translate">Δ</th>
+            <th [nbTooltip]="'INSIGHTS.ERRORS_HINT' | translate">{{ 'INSIGHTS.ERRORS' | translate }}</th>
+            <th *ngIf="hasChipTemps">{{ 'INSIGHTS.TEMP' | translate }}</th>
+            <th [nbTooltip]="'INSIGHTS.SHARES_HINT' | translate">{{ 'INSIGHTS.SHARES' | translate }}</th>
+            <th *ngIf="domainCount" [nbTooltip]="'INSIGHTS.DOMAINS_HINT' | translate">{{ 'INSIGHTS.DOMAINS' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let c of info!.chips; let i = index">
+            <td><span class="dot" [style.background]="chipColors[i % chipColors.length]"></span>{{ i }}</td>
+            <td>{{ c.hashRate | number:'1.0-0' }} GH/s</td>
+            <td [class.warn]="chipDeviation(c) < -10">{{ chipDeviation(c) | number:'1.1-1' }} %</td>
+            <td [class.warn]="errorPercent(c) > 2">{{ errorPercent(c) | number:'1.2-2' }} %</td>
+            <td *ngIf="hasChipTemps">{{ c.temp | number:'1.1-1' }} °C</td>
+            <td>{{ c.shares }}</td>
+            <td *ngIf="domainCount">
+              <div class="domains">
+                <div *ngFor="let d of c.domains; let j = index" class="bar"
+                     [nbTooltip]="('INSIGHTS.DOMAIN' | translate) + ' ' + j + ': ' + (d | number:'1.0-0') + ' GH/s'">
+                  <div class="fill" [ngClass]="domainClass(c, d)" [style.height.%]="domainHeight(c, d)"></div>
+                </div>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </nb-card-body>
+  </nb-card>
+
+  <div class="pair" *ngIf="info">
+    <!-- power -->
+    <nb-card class="half">
+      <nb-card-header>{{ 'INSIGHTS.POWER_TITLE' | translate }}</nb-card-header>
+      <nb-card-body>
+        <table class="kv">
+          <tr><td>{{ 'INSIGHTS.HASHRATE' | translate }}</td><td>{{ info.hashRate | number:'1.0-0' }} GH/s</td></tr>
+          <tr><td>{{ 'INSIGHTS.EFFICIENCY' | translate }}</td><td>{{ efficiency | number:'1.2-2' }} J/TH</td></tr>
+          <tr><td>{{ 'INSIGHTS.POWER' | translate }}</td><td>{{ info.power.watts | number:'1.1-1' }} W</td></tr>
+          <tr><td>{{ 'INSIGHTS.INPUT_VOLTAGE' | translate }}</td><td>{{ info.power.voltage | number:'1.2-2' }} V</td></tr>
+          <tr><td>{{ 'INSIGHTS.CORE_VOLTAGE' | translate }}</td><td>{{ info.power.coreVoltage | number:'1.3-3' }} V</td></tr>
+          <tr><td>{{ 'INSIGHTS.CURRENT' | translate }}</td><td>{{ info.power.currentA | number:'1.2-2' }} A</td></tr>
+          <tr *ngIf="info.power.vrTemp > 0"><td>{{ 'INSIGHTS.VR_TEMP' | translate }}</td><td>{{ info.power.vrTemp | number:'1.1-1' }} °C</td></tr>
+          <tr *ngIf="info.power.asicTemp > 0"><td>{{ 'INSIGHTS.ASIC_TEMP' | translate }}</td><td>{{ info.power.asicTemp | number:'1.1-1' }} °C</td></tr>
+        </table>
+      </nb-card-body>
+    </nb-card>
+
+    <!-- pool -->
+    <nb-card class="half" *ngIf="activePool as p">
+      <nb-card-header>{{ 'INSIGHTS.POOL_TITLE' | translate }}</nb-card-header>
+      <nb-card-body>
+        <table class="kv">
+          <tr><td>{{ 'INSIGHTS.POOL_DIFF' | translate }}</td><td>{{ p.poolDifficulty | humanReadable }}</td></tr>
+          <tr><td>{{ 'INSIGHTS.NETWORK_DIFF' | translate }}</td><td>{{ p.networkDifficulty | humanReadable }}</td></tr>
+          <tr><td>{{ 'INSIGHTS.BEST_SESSION' | translate }}</td><td>{{ p.bestSessionDiff | humanReadable }}</td></tr>
+          <tr><td>{{ 'INSIGHTS.ACCEPTED' | translate }}</td><td>{{ p.accepted }}</td></tr>
+          <tr *ngIf="p.pingRtt > 0"><td>{{ 'INSIGHTS.PING' | translate }}</td><td>{{ p.pingRtt | number:'1.1-1' }} ms · {{ p.pingLoss | number:'1.0-1' }} %</td></tr>
+        </table>
+      </nb-card-body>
+    </nb-card>
+  </div>
+</div>

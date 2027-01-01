@@ -8,6 +8,7 @@
 pub mod asic;
 pub mod hashrate;
 pub mod history;
+pub mod insights;
 pub mod jobs;
 pub mod pause;
 pub mod tasks;

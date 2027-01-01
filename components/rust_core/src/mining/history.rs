@@ -114,6 +114,9 @@ pub struct Row {
     pub vreg_temp: c_int,
     pub asic_temp: c_int,
     pub timestamp: i64,
+    /// the best nonce since the sample before (0: none) and its chip (-1)
+    pub best_diff: u64,
+    pub best_chip: c_int,
 }
 
 pub struct History {
@@ -128,7 +131,15 @@ pub struct History {
     asic_temps: Vec<f32>,
     avgs: [Avg; 4],
     shares: Vec<u32>,
+    /// per sample: the best nonce since the sample before and its chip
+    best_diffs: Vec<f32>,
+    best_chips: Vec<u8>,
+    /// the best nonce since the last sample
+    pending: Option<(f64, u8)>,
 }
+
+/// [`History::best_chips`] of a sample without a nonce.
+const NO_CHIP: u8 = u8::MAX;
 
 /// The averages' windows: 1 min, 10 min, 1 h, 1 d.
 const WINDOWS_MS: [u64; 4] = [60_000, 600_000, 3_600_000, 86_400_000];
@@ -152,6 +163,9 @@ impl History {
             asic_temps: buffer()?,
             avgs: WINDOWS_MS.map(Avg::new),
             shares: vec![0; chips],
+            best_diffs: buffer()?,
+            best_chips: buffer()?,
+            pending: None,
         })
     }
 
@@ -168,6 +182,9 @@ impl History {
         self.vreg_temps[i] = vreg_temp;
         self.asic_temps[i] = asic_temp;
         self.timestamps[i] = timestamp;
+        let (best, chip) = self.pending.take().unwrap_or((0.0, NO_CHIP));
+        self.best_diffs[i] = best as f32;
+        self.best_chips[i] = chip;
         self.n += 1;
         for (avg, values) in self.avgs.iter_mut().zip(&mut self.averages) {
             avg.update(self.n, &self.rates, &self.timestamps);
@@ -185,8 +202,13 @@ impl History {
         format!("hashrate: 1m:{} 10m:{} 1h:{} 1d:{}", a(0), a(1), a(2), a(3))
     }
 
-    /// Counts a share of chip `asic`; the log line with all counts.
-    pub fn push_share(&mut self, asic: c_int) -> Option<String> {
+    /// Counts a nonce of chip `asic` with difficulty `diff` (and keeps the
+    /// best one until the next sample); the log line with all counts.
+    pub fn push_share(&mut self, asic: c_int, diff: f64) -> Option<String> {
+        if self.pending.map_or(true, |(best, _)| diff > best) {
+            let chip = u8::try_from(asic).ok().filter(|&c| c != NO_CHIP);
+            self.pending = Some((diff, chip.unwrap_or(NO_CHIP)));
+        }
         if self.shares.is_empty() {
             return None;
         }
@@ -290,6 +312,11 @@ impl History {
                 vreg_temp: x100(self.vreg_temps[j]),
                 asic_temp: x100(self.asic_temps[j]),
                 timestamp: ts.wrapping_sub(sys_start),
+                best_diff: self.best_diffs[j] as u64,
+                best_chip: match self.best_chips[j] {
+                    NO_CHIP => -1,
+                    c => c as c_int,
+                },
             });
             left = left.wrapping_sub(1);
             last_ts = ts;
@@ -321,7 +348,7 @@ pub fn export(
     more.unwrap_or(false)
 }
 
-/// Allocates the history (about 1.2 MB, PSRAM); false without memory.
+/// Allocates the history (about 1.4 MB, PSRAM); false without memory.
 pub fn init(asic_count: usize) -> bool {
     log!(Info, TAG, "History size {SAMPLES} samples");
     let h = History::new(asic_count);
@@ -361,8 +388,8 @@ pub(crate) mod api {
         push(rate, vreg_temp, asic_temp, timestamp_ms)
     }
 
-    pub fn history_push_share(asic: c_int) {
-        if let Some(Some(line)) = with(|h| h.push_share(asic)) {
+    pub fn history_push_share(asic: c_int, diff: f64) {
+        if let Some(Some(line)) = with(|h| h.push_share(asic, diff)) {
             log!(Info, TAG, "{line}");
         }
     }
@@ -466,10 +493,27 @@ mod tests {
     #[test]
     fn share_distribution() {
         let mut h = History::new(3).unwrap();
-        h.push_share(1);
-        h.push_share(7);
-        h.push_share(-1);
-        assert_eq!(h.push_share(1).unwrap(), "nonce distribution: 0/2/0");
-        assert_eq!(History::new(0).unwrap().push_share(0), None);
+        h.push_share(1, 1.0);
+        h.push_share(7, 1.0);
+        h.push_share(-1, 1.0);
+        assert_eq!(h.push_share(1, 1.0).unwrap(), "nonce distribution: 0/2/0");
+        assert_eq!(History::new(0).unwrap().push_share(0, 1.0), None);
+    }
+
+    #[test]
+    fn each_sample_keeps_the_best_nonce_since_the_one_before() {
+        let mut h = History::new(4).unwrap();
+        h.push_share(1, 5000.0);
+        h.push_share(3, 90_000.0);
+        h.push_share(2, 7000.0);
+        h.push(100.0, 50.0, 60.0, 5000);
+        // no nonce in this one
+        h.push(100.0, 50.0, 60.0, 10_000);
+        h.push_share(0, 1234.0);
+        h.push(100.0, 50.0, 60.0, 15_000);
+        let mut rows = Vec::new();
+        h.export(5000, 15_000, 15_000, 0, 15_000, |r| rows.push(r));
+        let best: Vec<_> = rows.iter().map(|r| (r.best_diff, r.best_chip)).collect();
+        assert_eq!(best, [(90_000, 3), (0, -1), (1234, 0)]);
     }
 }

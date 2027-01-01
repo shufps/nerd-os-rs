@@ -229,6 +229,8 @@ The `history` object is only present when `ts` query parameter is provided. It c
 
 `performance.chips[]` has one entry per ASIC (`asicCount` entries) with the per-chip valid hashrate (`hashRate`) and the hashrate lost to hardware errors (`errorHashRate`), both in GH/s from the ASIC counters. The chip's total is `hashRate + errorHashRate`. Both are `0` while the device is shut down.
 
+In solo mining (GBT) a pool's `poolDifficulty` is the virtual difficulty and `accepted` counts the nonces that reached it (see [Insights](#insights)); nothing is sent to the node except blocks.
+
 `stratum.pools[]` always contains both pool configs in config order: index 0 = primary, index 1 = fallback (failover mode) or secondary (dual pool mode). `active` marks the pool that is currently mining — in failover mode exactly one entry is active (also reflected by `usingFallback`), in dual pool mode both are. In failover mode the session stats (`accepted`, `rejected`, `bestDiff`, `poolDifficulty`, `networkDifficulty`) are shared between both pools and reported on the active entry only.
 
 `lastBlock` is the last found block (`null` if none): `height` (0 if the coinbase was not decoded), `time` (Unix seconds, 0 without a synced clock), `pool`, `difficulty` and `seen`. `seen` becomes `true` when the block's banner was closed in any browser (see below) or a key was pressed on the display's found-block image; a new block sets it back to `false`.
@@ -238,6 +240,75 @@ The `history` object is only present when `ts` query parameter is provided. It c
 Marks the last found block as seen: the banner closes in every browser and the display closes its found-block image. No OTP (like pause/resume).
 
 **Response**: `{"ok": true}`
+
+---
+
+### Insights
+
+#### `GET /api/v2/insights`
+
+The numbers of the Insights page: per-chip counters, the regulator, the pools, the virtual difficulty and, from the hashrate history, the best nonce of each 5 s sample. Read-only, no OTP. The page polls it every 5 s.
+
+**Query parameters** (all optional; the history works as the dashboard's):
+
+| Param | Type | Description |
+|---|---|---|
+| `ts` | uint64 | History start (client ms since epoch). Presence enables `history`. |
+| `cur` | uint64 | The client's current time, for clock-drift compensation. |
+| `historySpan` | uint64 | History window in ms (default 1 h, max 24 h). |
+| `limit` | uint32 | Max samples (1–1000, default 1000). With `history.hasMore` the client asks again from the last timestamp. |
+
+```json
+{
+  "shutdown": false,
+  "hashRate": 11702.4,
+  "virtualDiff": 24935,
+  "virtualShares": 16,
+  "targetSeconds": 10,
+  "chips": [
+    {
+      "hashRate": 2864.1,
+      "errorHashRate": 12.0,
+      "temp": 52.4,
+      "shares": 4,
+      "domains": [381.4, 366.0, 375.5, 394.0, 314.0, 378.7, 350.8, 397.2]
+    }
+  ],
+  "power": {
+    "watts": 139.5,
+    "voltage": 12.36,
+    "coreVoltage": 1.01,
+    "currentA": 11.53,
+    "vrTemp": 49.7,
+    "asicTemp": 54.4
+  },
+  "pools": [
+    {
+      "active": true,
+      "protocol": 2,
+      "poolDifficulty": 24935,
+      "networkDifficulty": 126670118000000.0,
+      "bestSessionDiff": 270110,
+      "accepted": 16,
+      "pingRtt": 1.4,
+      "pingLoss": 0
+    }
+  ],
+  "history": {
+    "timestamps": [0, 5000, 10000],
+    "bestDiff": [9153, 0, 187735],
+    "bestChip": [1, -1, 2],
+    "timestampBase": 1767175200000,
+    "hasMore": false
+  }
+}
+```
+
+- `virtualDiff`: a difficulty chosen from the measured hashrate so that a nonce reaches it about every `targetSeconds`, like a pool's vardiff. It is reconsidered once a minute, or after as many nonces as a minute should bring, and changes only when the hashrate moved by more than about a third (0.5–1.33 times the current value is kept); at least the ASIC difficulty, at most the network difficulty. Nothing is sent with it. In solo mining (GBT) it is the pool's `poolDifficulty`, and the nonces at it count as `accepted` shares, in the dashboard too. `virtualShares` and `chips[].shares` count the nonces at it for every pool.
+- `history`: per 5 s sample of the hashrate history, the best nonce since the sample before (`bestDiff`, 0 if there was none) and its chip (`bestChip`, -1). `timestamps` are relative to `timestampBase`.
+- `chips[]`: `hashRate` and `errorHashRate` in GH/s from the chip counters (as `performance.chips` of the dashboard); `temp` 0 on boards without chip temperatures; `domains` = GH/s of each internal hash domain (4 on BM1366/BM1368/BM1370, 8 on BM1373, none on other chips).
+- `pools[]` as `stratum.pools` of the dashboard: in failover mode the session values are on the active entry.
+- `power`: `vrTemp` and `asicTemp` are 0 on boards without that sensor (the page hides them then).
 
 ---
 

@@ -194,7 +194,7 @@ pub trait ResultEnv {
     /// The best session difficulty as "1.23M" (for the log).
     fn best_session_diff(&mut self) -> String;
     /// Counts a share for the hashrate (per chip).
-    fn push_share(&mut self, asic_nr: c_int);
+    fn push_share(&mut self, asic_nr: c_int, diff: f64);
     #[allow(clippy::too_many_arguments)]
     fn submit_share(
         &mut self,
@@ -208,6 +208,8 @@ pub trait ResultEnv {
     );
     /// Best difficulty and found block check.
     fn check_difficulty(&mut self, pool: c_int, difficulty: f64, nbits: u32);
+    /// A nonce at or above the ASIC difficulty, for the Insights record.
+    fn record_nonce(&mut self, _nonce: &crate::mining::insights::Nonce) {}
 }
 
 /// The last 32 nonce/version pairs (`SimpleRing64<32>`), to spot duplicates.
@@ -265,7 +267,11 @@ impl ResultTask {
                 }
                 hashrate::REG_NONCE_TOTAL_CNT => hashrate::on_counter(r.asic_nr, r.data),
                 hashrate::REG_HW_ERROR_CNT => hashrate::on_errors(r.asic_nr, r.data),
-                _ => {}
+                reg => {
+                    if let Some(d) = hashrate::domain_of(reg) {
+                        hashrate::on_domain(r.asic_nr, d, r.data);
+                    }
+                }
             }
             return;
         }
@@ -319,7 +325,13 @@ impl ResultTask {
             *DUPLICATES.lock().unwrap_or_else(|e| e.into_inner()) += 1;
         }
         if !duplicate && diff >= max {
-            env.push_share(r.asic_nr);
+            env.push_share(r.asic_nr, diff);
+            env.record_nonce(&crate::mining::insights::Nonce {
+                diff,
+                chip: r.asic_nr,
+                pool: j.pool_id,
+                network_diff: crate::pool::coinbase::network_difficulty(j.target),
+            });
         }
         // duplicates go to the pool too (and are counted as rejected there)
         if diff >= j.pool_diff as f64 {
@@ -417,7 +429,7 @@ mod tests {
         fn best_session_diff(&mut self) -> String {
             "1k".into()
         }
-        fn push_share(&mut self, asic_nr: c_int) {
+        fn push_share(&mut self, asic_nr: c_int, _diff: f64) {
             self.pushed.push(asic_nr);
         }
         fn submit_share(

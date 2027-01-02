@@ -40,6 +40,12 @@ const CHIP_COLORS = [
   '#f59e0b', '#38bdf8', '#a78bfa', '#34d399', '#f472b6', '#facc15',
   '#60a5fa', '#fb7185', '#4ade80', '#c084fc', '#2dd4bf', '#fb923c',
 ];
+/** The same for the Light theme: darker, at least 3:1 on white. */
+const CHIP_COLORS_LIGHT = [
+  '#b45309', '#0284c7', '#7c3aed', '#059669', '#db2777', '#475569',
+  '#2563eb', '#e11d48', '#15803d', '#9333ea', '#0f766e', '#c2410c',
+];
+const chipColors = (theme?: string) => (theme === 'default' ? CHIP_COLORS_LIGHT : CHIP_COLORS);
 
 @Component({
   selector: 'ngx-insights',
@@ -51,7 +57,7 @@ export class InsightsComponent implements AfterViewInit, OnDestroy {
 
   info?: IInsights;
   error = false;
-  readonly chipColors = CHIP_COLORS;
+  chipColors = CHIP_COLORS;
   readonly ranges = RANGES;
   rangeHours = Number(localStorage.getItem('insightsRangeHours')) || 1;
   /** Legend toggles by dataset key (chip0…, pool, network, best), kept like the dashboard chart's. */
@@ -74,11 +80,13 @@ export class InsightsComponent implements AfterViewInit, OnDestroy {
   ) {
     const isGaia = (name?: string) => name === 'gaia' || name === 'gaia-dark';
     this.gaia = isGaia(this.themeService.currentTheme);
+    this.chipColors = chipColors(this.themeService.currentTheme);
     this.themeSub = this.themeService.onThemeChange().subscribe(t => {
       // the app may switch the theme during a change detection pass (at
       // startup): change the bindings in the next turn
       setTimeout(() => {
         this.gaia = isGaia(t?.name);
+        this.chipColors = chipColors(t?.name);
         // the colours of the axes follow the theme
         this.chart?.destroy();
         this.chart = undefined;
@@ -252,7 +260,7 @@ export class InsightsComponent implements AfterViewInit, OnDestroy {
       data,
       pointRadius: this.rangeHours > 6 ? 1.5 : 2.5,
       pointHoverRadius: 5,
-      backgroundColor: CHIP_COLORS[i % CHIP_COLORS.length],
+      backgroundColor: this.chipColors[i % this.chipColors.length],
       borderWidth: 0,
     }));
     const pool = this.activePool;
@@ -296,7 +304,7 @@ export class InsightsComponent implements AfterViewInit, OnDestroy {
         pointStyle: 'rectRot',
         pointRadius: 7,
         pointHoverRadius: 9,
-        backgroundColor: CHIP_COLORS[best.chip % CHIP_COLORS.length],
+        backgroundColor: this.chipColors[best.chip % this.chipColors.length],
         borderColor: fg,
         borderWidth: 1.5,
       });

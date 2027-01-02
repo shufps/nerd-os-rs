@@ -47,11 +47,11 @@ and a comparison with the C firmware (the init log, `/api/system/info`):
 
 ## Insights
 
-- **Hash domain counters on BM1366, BM1368 and BM1370** (registers
-  0x88–0x8B, read with 100 ms between the bursts): tested on the Q1373
-  (BM1373, 8 domains). Needs a NerdQAxe+, NerdAxe and NerdQAxe++: the
-  domains of a chip add up to about its hashrate, and the hashrate is the
-  same as without them.
+- **Hash domain counters on BM1366 and BM1368** (registers 0x88–0x8B,
+  read with 100 ms between the bursts): tested on the Q1373 (BM1373, 8
+  domains) and on a NerdQAxe++ rev 6.1 (BM1370, #247). Needs a NerdQAxe+
+  and a NerdAxe: the domains of a chip add up to about its hashrate plus
+  its error hashrate, and the hashrate is the same as without them.
 - **Dual pool mode with a GBT and a Stratum pool**: the virtual
   difficulty comes from the whole hashrate, so the GBT pool counts about
   one share per 20 s at a 50/50 balance. Needs both pools set up: the GBT

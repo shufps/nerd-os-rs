@@ -23,6 +23,19 @@ const MAX_PAGES = 20;
 export const RANGES = [1, 6, 24];
 
 /** Chip colours of the scatter plot (repeat beyond 12 chips). */
+const HIDDEN_KEY = 'insightsHiddenDatasets';
+
+/** The stored legend toggles; anything but an object of booleans counts as none. */
+function loadHidden(): Record<string, boolean> {
+  try {
+    const v = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? '{}');
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      return Object.fromEntries(Object.entries(v).filter(([, b]) => typeof b === 'boolean')) as Record<string, boolean>;
+    }
+  } catch {}
+  return {};
+}
+
 const CHIP_COLORS = [
   '#f59e0b', '#38bdf8', '#a78bfa', '#34d399', '#f472b6', '#facc15',
   '#60a5fa', '#fb7185', '#4ade80', '#c084fc', '#2dd4bf', '#fb923c',
@@ -41,6 +54,8 @@ export class InsightsComponent implements AfterViewInit, OnDestroy {
   readonly chipColors = CHIP_COLORS;
   readonly ranges = RANGES;
   rangeHours = Number(localStorage.getItem('insightsRangeHours')) || 1;
+  /** Legend toggles by dataset key (chip0…, pool, network, best), kept like the dashboard chart's. */
+  private hidden: Record<string, boolean> = loadHidden();
   /** A Gaia theme: the header as on the Gaia dashboard (as HomeShellComponent). */
   gaia = false;
 
@@ -232,6 +247,7 @@ export class InsightsComponent implements AfterViewInit, OnDestroy {
 
     const datasets: any[] = byChip.map((data, i) => ({
       type: 'scatter',
+      key: `chip${i}`,
       label: `${t('INSIGHTS.CHIP')} ${i}`,
       data,
       pointRadius: this.rangeHours > 6 ? 1.5 : 2.5,
@@ -243,6 +259,7 @@ export class InsightsComponent implements AfterViewInit, OnDestroy {
     if (pool && pool.poolDifficulty > 0 && pool.poolDifficulty < 4294967295) {
       datasets.push({
         type: 'line',
+        key: 'pool',
         label: t('INSIGHTS.POOL_DIFF'),
         data: line(pool.poolDifficulty),
         borderColor: '#6b7280',
@@ -254,6 +271,7 @@ export class InsightsComponent implements AfterViewInit, OnDestroy {
     if (pool && pool.networkDifficulty > 0) {
       datasets.push({
         type: 'line',
+        key: 'network',
         label: t('INSIGHTS.NETWORK_DIFF'),
         data: line(pool.networkDifficulty),
         borderColor: '#ef4444',
@@ -265,11 +283,29 @@ export class InsightsComponent implements AfterViewInit, OnDestroy {
         hidden: true,
       });
     }
+    // the best nonce of the range as a diamond in its chip's colour: when
+    // and on which chip it was found (idea from #248)
+    const best = this.points.reduce<Point | undefined>((b, p) => (!b || p.diff > b.diff ? p : b), undefined);
+    if (best) {
+      datasets.push({
+        type: 'scatter',
+        key: 'best',
+        label: t('INSIGHTS.BEST'),
+        chip: best.chip,
+        data: [{ x: best.t, y: best.diff }],
+        pointStyle: 'rectRot',
+        pointRadius: 7,
+        pointHoverRadius: 9,
+        backgroundColor: CHIP_COLORS[best.chip % CHIP_COLORS.length],
+        borderColor: fg,
+        borderWidth: 1.5,
+      });
+    }
+
+    // the legend toggles the user made, else each dataset's default
+    datasets.forEach(d => (d.hidden = this.hidden[d.key] ?? d.hidden ?? false));
 
     if (this.chart) {
-      // keep the legend toggles: copy the hidden flags by label
-      const hidden = new Map(this.chart.data.datasets.map((d: any, i) => [d.label, !this.chart!.isDatasetVisible(i)]));
-      datasets.forEach(d => (d.hidden = hidden.get(d.label) ?? d.hidden ?? false));
       this.chart.data.datasets = datasets;
       this.chart.options.scales!['x']!.min = x0;
       this.chart.options.scales!['x']!.max = x1;
@@ -321,11 +357,26 @@ export class InsightsComponent implements AfterViewInit, OnDestroy {
           },
         },
         plugins: {
-          legend: { position: 'bottom', labels: { color: fg, boxWidth: 10, usePointStyle: true } },
+          legend: {
+            position: 'bottom',
+            labels: { color: fg, boxWidth: 10, usePointStyle: true },
+            // toggle and remember it (localStorage), as the dashboard chart does
+            onClick: (_e: any, item: any, legend: any) => {
+              const chart = legend.chart;
+              const i = item.datasetIndex;
+              const hide = chart.isDatasetVisible(i);
+              if (hide) chart.hide(i);
+              else chart.show(i);
+              this.hidden[chart.data.datasets[i].key] = hide;
+              localStorage.setItem(HIDDEN_KEY, JSON.stringify(this.hidden));
+            },
+          },
           tooltip: {
             callbacks: {
-              label: (ctx: any) =>
-                `${ctx.dataset.label}: ${HumanReadablePipe.transform(ctx.parsed.y)} (${time(ctx.parsed.x)})`,
+              label: (ctx: any) => {
+                const chip = ctx.dataset.chip !== undefined ? `${t('INSIGHTS.CHIP')} ${ctx.dataset.chip}, ` : '';
+                return `${ctx.dataset.label}: ${HumanReadablePipe.transform(ctx.parsed.y)} (${chip}${time(ctx.parsed.x)})`;
+              },
             },
           },
         },

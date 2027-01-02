@@ -676,7 +676,7 @@
   "INSIGHTS": {
     "ERROR": "The insights could not be loaded.",
     "SCATTER_TITLE": "Best nonce per 5 seconds",
-    "SCATTER_HINT": "Each point is the best nonce the chips found within one 5 second sample of the hashrate history, coloured by chip. The lines are the pool difficulty (solo: computed from the hashrate so that a nonce reaches it about every 10 seconds) and, after a click on the legend, the network difficulty.",
+    "SCATTER_HINT": "Each point is the best nonce the chips found within one 5 second sample of the hashrate history, coloured by chip. The lines are the pool difficulty (solo: computed from the hashrate so that a nonce reaches it about every 10 seconds) and, after a click on the legend, the network difficulty. The diamond marks the best nonce of the range.",
     "POOL_DIFF": "Pool difficulty",
     "NETWORK_DIFF": "Network difficulty",
     "DIFFICULTY": "Difficulty",

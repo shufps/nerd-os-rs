@@ -260,9 +260,11 @@ export class HeaderComponent implements OnInit, OnDestroy {
 
   private loadSidebarStateFromLocalStorage() {
     const savedState = localStorage.getItem('sidebarState') as 'expanded' | 'compact' | 'collapsed' | null;
-    // on mobile the default is collapsed, otherwise expanded
-    const isMobile = window.innerWidth < 768;
-    this.sidebarState = savedState ?? (isMobile ? 'collapsed' : 'expanded');
+    // the default is collapsed on mobile, and compact below xl (1200 px),
+    // where the expanded sidebar lies over the page
+    const { md, xl } = this.breakpointService.getBreakpointsMap();
+    const width = window.innerWidth;
+    this.sidebarState = savedState ?? (width < md ? 'collapsed' : width < xl ? 'compact' : 'expanded');
   }
 
   ngAfterViewInit() {

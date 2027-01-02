@@ -306,7 +306,7 @@ The numbers of the Insights page: per-chip counters, the regulator, the pools, t
 
 - `virtualDiff`: a difficulty chosen from the measured hashrate so that a nonce reaches it about every `targetSeconds`, like a pool's vardiff. It is reconsidered once a minute, or after as many nonces as a minute should bring, and changes only when the hashrate moved by more than about a third (0.5–1.33 times the current value is kept); at least the ASIC difficulty, at most the network difficulty. Nothing is sent with it. In solo mining (GBT) it is the pool's `poolDifficulty`, and the nonces at it count as `accepted` shares, in the dashboard too. `virtualShares` and `chips[].shares` count the nonces at it for every pool.
 - `history`: per 5 s sample of the hashrate history, the best nonce since the sample before (`bestDiff`, 0 if there was none) and its chip (`bestChip`, -1). `timestamps` are relative to `timestampBase`.
-- `chips[]`: `hashRate` and `errorHashRate` in GH/s from the chip counters (as `performance.chips` of the dashboard); `temp` 0 on boards without chip temperatures; `domains` = GH/s of each internal hash domain (4 on BM1366/BM1368/BM1370, 8 on BM1373, none on other chips).
+- `chips[]`: `hashRate` and `errorHashRate` in GH/s from the chip counters (as `performance.chips` of the dashboard); `temp` 0 on boards without chip temperatures; `domains` = GH/s of each internal hash domain (4 on BM1366/BM1368/BM1370, 8 on BM1373, none on other chips); they count the valid and the wrong hashes, so their sum is about `hashRate + errorHashRate`.
 - `pools[]` as `stratum.pools` of the dashboard: in failover mode the session values are on the active entry.
 - `power`: `vrTemp` and `asicTemp` are 0 on boards without that sensor (the page hides them then).
 

@@ -676,7 +676,7 @@
   "INSIGHTS": {
     "ERROR": "Die Insights konnten nicht geladen werden.",
     "SCATTER_TITLE": "Bester Nonce pro 5 Sekunden",
-    "SCATTER_HINT": "Jeder Punkt ist der beste Nonce, den die Chips innerhalb eines 5-Sekunden-Samples der Hashrate-Historie gefunden haben, eingefärbt nach Chip. Die Linien sind die Pool-Difficulty (solo: aus der Hashrate berechnet, sodass etwa alle 10 Sekunden ein Nonce sie erreicht) und, nach einem Klick auf die Legende, die Netz-Difficulty.",
+    "SCATTER_HINT": "Jeder Punkt ist der beste Nonce, den die Chips innerhalb eines 5-Sekunden-Samples der Hashrate-Historie gefunden haben, eingefärbt nach Chip. Die Linien sind die Pool-Difficulty (solo: aus der Hashrate berechnet, sodass etwa alle 10 Sekunden ein Nonce sie erreicht) und, nach einem Klick auf die Legende, die Netz-Difficulty. Die Raute markiert den besten Nonce des Zeitraums.",
     "POOL_DIFF": "Pool-Difficulty",
     "NETWORK_DIFF": "Netz-Difficulty",
     "DIFFICULTY": "Difficulty",

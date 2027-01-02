@@ -265,6 +265,23 @@ export class InsightsComponent implements AfterViewInit, OnDestroy {
         hidden: true,
       });
     }
+    // the best nonce of the range as a diamond in its chip's colour: when
+    // and on which chip it was found (idea from #248)
+    const best = this.points.reduce<Point | undefined>((b, p) => (!b || p.diff > b.diff ? p : b), undefined);
+    if (best) {
+      datasets.push({
+        type: 'scatter',
+        label: t('INSIGHTS.BEST'),
+        chip: best.chip,
+        data: [{ x: best.t, y: best.diff }],
+        pointStyle: 'rectRot',
+        pointRadius: 7,
+        pointHoverRadius: 9,
+        backgroundColor: CHIP_COLORS[best.chip % CHIP_COLORS.length],
+        borderColor: fg,
+        borderWidth: 1.5,
+      });
+    }
 
     if (this.chart) {
       // keep the legend toggles: copy the hidden flags by label
@@ -324,8 +341,10 @@ export class InsightsComponent implements AfterViewInit, OnDestroy {
           legend: { position: 'bottom', labels: { color: fg, boxWidth: 10, usePointStyle: true } },
           tooltip: {
             callbacks: {
-              label: (ctx: any) =>
-                `${ctx.dataset.label}: ${HumanReadablePipe.transform(ctx.parsed.y)} (${time(ctx.parsed.x)})`,
+              label: (ctx: any) => {
+                const chip = ctx.dataset.chip !== undefined ? `${t('INSIGHTS.CHIP')} ${ctx.dataset.chip}, ` : '';
+                return `${ctx.dataset.label}: ${HumanReadablePipe.transform(ctx.parsed.y)} (${chip}${time(ctx.parsed.x)})`;
+              },
             },
           },
         },
